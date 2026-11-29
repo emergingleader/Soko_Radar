@@ -24,7 +24,7 @@ REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "data" / "county_road_distance.csv"
 OLD = REPO / "data" / "county_road_distance_1994.csv"
 COUNTIES = REPO / "app" / "raw_data" / "counties.csv"
-HEADERS = {"User-Agent": "SokoRadar capstone (Moringa School) road distances"}
+HEADERS = {"User-Agent": "SokoRadar road distances"}
 MAX_KM_FROM_CENTRE = 150
 
 # main town of each county: (town, lat, lon). Lamu uses the Mokowe jetty, where the road ends.

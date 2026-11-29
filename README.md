@@ -1,7 +1,7 @@
 # SokoRadar
 
 **An early warning system for food price shocks in Kenyan markets.**
-Group 10, Moringa School Data Science Capstone, 2026.
+Built in 2026.
 
 SokoRadar forecasts food prices in Kenyan counties 1 to 3 months ahead, warns when a sharp price rise is likely, and suggests where to buy more cheaply. It is built for county food security officers, NDMA, aid agencies, traders and farmers.
 
@@ -13,7 +13,7 @@ Food price spikes hit poor households, farmers and pastoralists hardest. Today's
 
 SokoRadar asks one question: **can we see a price shock coming early enough to act?**
 
-The full proposal is in [`docs/SokoRadar_Capstone_Proposal.pdf`](docs/SokoRadar_Capstone_Proposal.pdf). Since then, the plan was simplified: VAR, impulse responses and the spillover index moved to future work.
+The plan was simplified during the build: VAR, impulse responses and the spillover index moved to future work.
 
 ## What SokoRadar gives each user
 
@@ -75,8 +75,6 @@ The frozen models (trained on answers up to December 2024, settings unchanged) w
 ```
 Soko_Radar/
 ├── README.md
-├── docs/
-│   └── SokoRadar_Capstone_Proposal.pdf
 ├── data/                                  county and national prices 2006 to 2024, plus road distance, fuel and vehicle hire data
 ├── notebooks/
 │   ├── 00_sokoradar_pipeline_output.ipynb   builds the county price panel

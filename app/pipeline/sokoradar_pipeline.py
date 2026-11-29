@@ -1,5 +1,5 @@
 """
-SokoRadar capstone (Group 10) - data pipeline: raw files -> cleaned data -> charts -> county Excel panel.
+SokoRadar data pipeline: raw files -> cleaned data -> charts -> county Excel panel.
 
 Run:   python sokoradar_pipeline.py
        (or in Jupyter / Colab: upload this file, then run  %run sokoradar_pipeline.py)

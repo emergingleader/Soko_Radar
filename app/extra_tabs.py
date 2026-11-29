@@ -220,7 +220,7 @@ Kenya, World Bank, EPRA fuel prices, CHIRPS rainfall and NDVI via HDX, the gover
 distance matrix.
 
 #### Team
-Group 10, Moringa School Data Science Capstone, 2026: Zainabu (data), Thande and Frank (forecasting), Siraji (alerts,
+Built in 2026 by: Zainabu (data), Thande and Frank (forecasting), Siraji (alerts,
 explainability and phone service), Tonny (deployment), Sam (product and impact).
 
 *An alert means higher risk, not certainty. SokoRadar is early warning, not trading advice.*

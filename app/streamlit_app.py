@@ -641,7 +641,7 @@ if page == "Price forecast":
     st.markdown('<div style="height: 10px;"></div>', unsafe_allow_html=True)
     with st.expander("Disclaimer", icon=":material/info:"):
         st.markdown("""
-SokoRadar is a Moringa School student project (Group 10) for information and planning only. It is not an official
+SokoRadar is an independent project for information and planning only. It is not an official
 Ministry of Agriculture, WFP or government service, and it is not advice to buy, sell or trade.
 
 * Prices, forecasts and savings are estimates and may be wrong or out of date. About 8 times in 10 the real price
