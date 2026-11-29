@@ -40,7 +40,7 @@ if _bg.exists():
     st.markdown(f"""
     <style>
     .stApp {{
-        background-image: linear-gradient(rgba(15,27,45,0.72), rgba(15,27,45,0.72)),
+        background-image: linear-gradient(to bottom, rgba(15,27,45,0.90), rgba(15,27,45,0.45)),
                           url("data:image/jpg;base64,{_data}");
         background-size: cover;
         background-position: center;
