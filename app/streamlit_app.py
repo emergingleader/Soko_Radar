@@ -31,6 +31,24 @@ BLUE, RED, GREY, INK = "#7cc4ff", "#ff9e6b", "#b8c1d1", "#f2f4f8"
 SEASON_SHORT = {"Normal": "Normal", "Stress": "Above normal", "Alert": "Unusually high", "Crisis": "Very high"}
 
 st.set_page_config(page_title="SokoRadar", layout="wide")
+
+import base64
+
+_bg = Path(__file__).parent / "assets" / "farm_background.jpg"
+if _bg.exists():
+    _data = base64.b64encode(_bg.read_bytes()).decode()
+    st.markdown(f"""
+    <style>
+    .stApp {{
+        background-image: linear-gradient(rgba(15,27,45,0.88), rgba(15,27,45,0.88)),
+                          url("data:image/jpg;base64,{_data}");
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }}
+    </style>
+    """, unsafe_allow_html=True)
+
 st.markdown("""
 <style>
 .sr-row {display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; align-items: stretch;
