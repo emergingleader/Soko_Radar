@@ -40,7 +40,7 @@ if _bg.exists():
     st.markdown(f"""
     <style>
     .stApp {{
-        background-image: linear-gradient(to bottom, rgba(15,27,45,0.90), rgba(15,27,45,0.45)),
+        background-image: linear-gradient(to bottom, rgba(12,26,18,0.90), rgba(12,26,18,0.45)),
                           url("data:image/jpg;base64,{_data}");
         background-size: cover;
         background-position: center;
@@ -54,60 +54,60 @@ st.markdown("""
 .sr-row {display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; align-items: stretch;
           margin-bottom: 8px;}
 .sr-card {display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px; border-radius: 14px;
-          background: #24387a; border: 2px solid transparent; border-top: 6px solid #c7d2fe;
+          background: rgba(22,48,34,0.72); backdrop-filter: blur(6px); border: 2px solid transparent; border-top: 6px solid #e8b54a;
           box-shadow: 0 6px 18px rgba(0,0,0,0.25);}
 .sr-card.down {border-top-color: #8be9ff;} .sr-card.up {border-top-color: #ffc266;}
 .sr-card.warn {border-color: #ff9e6b; border-top-color: #ff9e6b;}
 .sr-card .top {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px;
                min-height: 26px;}
-.sr-card .m {font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #c7d2fe;
+.sr-card .m {font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #e6dfc8;
              white-space: nowrap;}
 .sr-card .w {font-size: 0.78rem; font-weight: 700; color: #1a1a1a; background: #ff9e6b; padding: 3px 9px;
              border-radius: 999px; white-space: nowrap;}
 .sr-card .p {font-size: 2.2rem; font-weight: 800; line-height: 1.15; white-space: nowrap; color: #7ee2a8;}
-.sr-card .p small {font-size: 0.9rem; font-weight: 500; color: #c7d2fe;}
-.sr-card .rl {font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #c7d2fe;
+.sr-card .p small {font-size: 0.9rem; font-weight: 500; color: #e6dfc8;}
+.sr-card .rl {font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #e6dfc8;
               margin-top: 8px;}
 .sr-card .lh {display: flex; align-items: center; gap: 8px;}
-.sr-card .lh b {flex: 1; text-align: center; font-size: 1.1rem; color: #e8ecff; background: #1d2c5e;
+.sr-card .lh b {flex: 1; text-align: center; font-size: 1.1rem; color: #f5f1e4; background: rgba(255,255,255,0.08);
                 border-radius: 10px; padding: 6px 10px;}
-.sr-card .lh i {font-style: normal; font-size: 0.85rem; color: #c7d2fe;}
-.sr-card .d {margin-top: auto; padding-top: 8px; font-size: 0.9rem; color: #c7d2fe;}
-.sr-card .c {font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-right: 4px; color: #e8ecff;
-             background: #1d2c5e;}
+.sr-card .lh i {font-style: normal; font-size: 0.85rem; color: #e6dfc8;}
+.sr-card .d {margin-top: auto; padding-top: 8px; font-size: 0.9rem; color: #e6dfc8;}
+.sr-card .c {font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-right: 4px; color: #f5f1e4;
+             background: rgba(255,255,255,0.08);}
 .sr-card .c.down {color: #8be9ff; background: rgba(139,233,255,0.14);}
 .sr-card .c.up {color: #ffc266; background: rgba(255,194,102,0.14);}
-.st-key-price_chart, .st-key-jump_chart, .st-key-buy_panel, .st-key-jump_list, .st-key-driver_panel, .st-key-national_panel {background: #1b2c63; border-radius: 16px; padding: 14px 16px 6px;
+.st-key-price_chart, .st-key-jump_chart, .st-key-buy_panel, .st-key-jump_list, .st-key-driver_panel, .st-key-national_panel {background: rgba(18,40,28,0.70); backdrop-filter: blur(6px); border-radius: 16px; padding: 14px 16px 6px;
                      box-shadow: 0 6px 18px rgba(0,0,0,0.25);}
 /* the rest of the page follows the heading: off-white headings with a mint accent, lavender text */
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] li {color: #c7d2fe;}
-[data-testid="stMain"] [data-testid="stCaptionContainer"] {color: #aab6e8;}
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] li {color: #e6dfc8;}
+[data-testid="stMain"] [data-testid="stCaptionContainer"] {color: #c9c1a3;}
 [data-testid="stMain"] [data-testid="stHeading"] h3,
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h4 {color: #f2f4f8; border-left: 5px solid #7ee2a8;
     padding-left: 12px; margin-top: 0.6rem;}
-.stTabs [role="tablist"] {gap: 6px; border-bottom: 1px solid #2c3d58;}
+.stTabs [role="tablist"] {gap: 6px; border-bottom: 1px solid #2f4a3a;}
 .stTabs [data-testid="stTab"] {padding: 8px 16px; border-radius: 10px 10px 0 0; border-bottom: 3px solid transparent;}
-.stTabs [data-testid="stTab"][aria-selected="true"] {background: #1b2c63; border-bottom-color: #7ee2a8;}
+.stTabs [data-testid="stTab"][aria-selected="true"] {background: rgba(18,40,28,0.70); backdrop-filter: blur(6px); border-bottom-color: #7ee2a8;}
 .stTabs [data-testid="stTab"][aria-selected="true"] p {color: #7ee2a8; font-weight: 700;}
-[data-testid="stExpander"] details {background: #1b2c63; border: none; border-radius: 14px;}
+[data-testid="stExpander"] details {background: rgba(18,40,28,0.70); backdrop-filter: blur(6px); border: none; border-radius: 14px;}
 [data-testid="stExpander"] summary p {color: #f2f4f8; font-weight: 600;}
-[data-testid="stSidebar"] {background: #17263d;}
+[data-testid="stSidebar"] {background: rgba(14,30,21,0.92);}
 [data-testid="stSidebarUserContent"] {counter-reset: sbstep;}
 [data-testid="stSidebar"] h2 {color: #f2f4f8; display: flex; align-items: center; gap: 10px;}
 [data-testid="stSidebar"] h2::before {counter-increment: sbstep; content: counter(sbstep); flex: none;
-    width: 28px; height: 28px; border-radius: 50%; background: #7ee2a8; color: #0f1b2d; font-size: 0.95rem;
+    width: 28px; height: 28px; border-radius: 50%; background: #7ee2a8; color: #0f1f17; font-size: 0.95rem;
     font-weight: 800; display: inline-flex; align-items: center; justify-content: center;}
-[data-testid="stSidebar"] label p {color: #c7d2fe;}
+[data-testid="stSidebar"] label p {color: #e6dfc8;}
 .st-key-buy_panel {padding-bottom: 18px !important;}
 .st-key-page [role="radiogroup"] {gap: 4px; width: 100%;}
 .st-key-page [data-testid="stRadioOption"] {display: flex; width: 100%; padding: 9px 12px; border-radius: 10px;
     margin: 0; cursor: pointer;}
 .st-key-page [data-testid="stRadioOption"] > div > div:first-child {display: none;}
-.st-key-page [data-testid="stRadioOption"]:hover {background: #1d2c5e;}
-.st-key-page [data-testid="stRadioOption"][data-selected="true"] {background: #1b2c63; box-shadow: inset 4px 0 0 #7ee2a8;}
+.st-key-page [data-testid="stRadioOption"]:hover {background: rgba(255,255,255,0.08);}
+.st-key-page [data-testid="stRadioOption"][data-selected="true"] {background: rgba(18,40,28,0.70); backdrop-filter: blur(6px); box-shadow: inset 4px 0 0 #7ee2a8;}
 .st-key-page [data-testid="stRadioOption"][data-selected="true"] p {color: #7ee2a8; font-weight: 700;}
-.st-key-page [data-testid="stRadioOption"] p {font-size: 1rem; color: #e8ecff;}
+.st-key-page [data-testid="stRadioOption"] p {font-size: 1rem; color: #f5f1e4;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -232,7 +232,7 @@ st.markdown(
     '<div style="font-size: 2.4rem; font-weight: 800; line-height: 1.1; color: #f2f4f8;">'
     'Soko<span style="color: #7ee2a8;">Radar</span></div>'
     '<div style="width: 64px; height: 5px; background: #7ee2a8; border-radius: 4px; margin: 10px 0 10px;"></div>'
-    f'<div style="font-size: 1rem; color: #c7d2fe;">Food price forecast for Kenyan counties. '
+    f'<div style="font-size: 1rem; color: #e6dfc8;">Food price forecast for Kenyan counties. '
     f'Latest prices: {latest:%B %Y}. Forecast: {start} to {months[-1]:%B %Y}.</div></div>', unsafe_allow_html=True)
 if (pd.Timestamp.today().to_period("M") - latest.to_period("M")).n > 2:
     st.caption(f"Newer prices have not been added yet, so this forecast starts from {latest:%B %Y}.")
@@ -348,10 +348,10 @@ if page == "Price forecast":
     fig.add_annotation(x=latest, y=1, yref="paper", text=f"Latest price<br>{latest:%b %Y}", showarrow=False,
                        xanchor="right", yanchor="top", align="right", font=dict(color=GREY, size=12))
     fig.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=10),
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#c7d2fe"),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"),
                       xaxis_title="Month", yaxis_title=f"KES per {u}",
                       legend=dict(orientation="h", y=-0.22), hovermode="x unified")
-    axis = dict(showline=True, linecolor="#c7d2fe", linewidth=1.5, ticks="outside", tickcolor="#c7d2fe",
+    axis = dict(showline=True, linecolor="#e6dfc8", linewidth=1.5, ticks="outside", tickcolor="#e6dfc8",
                 ticklen=6, gridcolor="rgba(199,210,254,0.10)", zeroline=False)
     fig.update_xaxes(**axis, tickformat="%b %Y", nticks=8)
     fig.update_yaxes(**axis, rangemode="tozero")
@@ -386,7 +386,7 @@ if page == "Price forecast":
                     f'<div style="display: flex; align-items: center; gap: 12px; padding: 7px 0; '
                     f'border-bottom: 1px solid #24387a;"><span style="color: {tone}; font-weight: 800; width: 18px;">'
                     f'{"▲" if up else "▼"}</span><div style="flex: 1;"><div style="color: #f2f4f8; font-weight: 600;">'
-                    f'{name[0].upper() + name[1:]}</div><div style="color: #aab6e8; font-size: 0.85rem;">{fam}</div></div>'
+                    f'{name[0].upper() + name[1:]}</div><div style="color: #c9c1a3; font-size: 0.85rem;">{fam}</div></div>'
                     f'<div style="color: {tone}; font-weight: 700; white-space: nowrap;">'
                     f'{"pushes up" if up else "pushes down"} {abs(p):.1f} pts</div></div>')
             st.markdown("".join(items), unsafe_allow_html=True)
@@ -430,9 +430,9 @@ if page == "Price forecast":
                 nf.add_hline(y=y, line=dict(color="#ffc266", dash="dot", width=1),
                              annotation_text=name, annotation_font_color="#ffc266")
         nf.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
-                         plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#c7d2fe"), showlegend=False)
-        nf.update_xaxes(gridcolor="rgba(199,210,254,0.10)", showline=True, linecolor="#c7d2fe")
-        nf.update_yaxes(title_text=unit, gridcolor="rgba(199,210,254,0.10)", showline=True, linecolor="#c7d2fe")
+                         plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"), showlegend=False)
+        nf.update_xaxes(gridcolor="rgba(199,210,254,0.10)", showline=True, linecolor="#e6dfc8")
+        nf.update_yaxes(title_text=unit, gridcolor="rgba(199,210,254,0.10)", showline=True, linecolor="#e6dfc8")
         st.plotly_chart(nf, use_container_width=True, config={"displayModeBar": False})
         st.caption("The same for every county. Sources: OPEC (oil), EPRA (diesel, Nairobi), Central Bank of Kenya "
                    "(shilling, inflation), NOAA (El Niño index: 0.5 or more is El Niño, -0.5 or less is La Niña). The "
@@ -454,11 +454,11 @@ if page == "Price forecast":
                             marker=dict(symbol="line-ns", size=34, line=dict(color="#f2f4f8", width=4)),
                             hovertemplate="Warning level: %{x:.0f}%<extra></extra>"))
     jf.update_layout(height=230, margin=dict(l=10, r=40, t=10, b=10), barmode="overlay", bargap=0.45,
-                     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#c7d2fe"),
+                     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"),
                      legend=dict(orientation="h", y=-0.25), showlegend=True)
     jf.update_xaxes(range=[0, max(50, float(np.max(np.r_[chance, level])) + 10)], ticksuffix="%",
-                    gridcolor="rgba(199,210,254,0.10)", zeroline=False, showline=True, linecolor="#c7d2fe")
-    jf.update_yaxes(showline=True, linecolor="#c7d2fe")
+                    gridcolor="rgba(199,210,254,0.10)", zeroline=False, showline=True, linecolor="#e6dfc8")
+    jf.update_yaxes(showline=True, linecolor="#e6dfc8")
     with st.container(key="jump_chart"):
         st.markdown(
             '<div style="font-size: 1.25rem; font-weight: 800; color: #f2f4f8; margin-bottom: 6px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #7ee2a8; box-shadow: 0 0 0 4px rgba(126,226,168,0.22); margin-right: 12px; vertical-align: middle;"></span>Chance of a price jump</div>'
@@ -538,11 +538,11 @@ if page == "Price forecast":
             stat = ""                                             # big figure on the right, only when buying pays
             net_of, pick = {}, None                               # saving per kg after transport, and the chosen county
             if near.empty:
-                icon, tone, head = "i", "#c4b5fd", "Can't compare yet"
+                icon, tone, head = "i", "#d9cfa8", "Can't compare yet"
                 body = (f"No market near {county} reported a {price_type.lower()} price in {month}, "
                         "so there is nothing to compare.")
             elif local is None:
-                icon, tone, head = "i", "#c4b5fd", "Can't compare yet"
+                icon, tone, head = "i", "#d9cfa8", "Can't compare yet"
                 body = (f"Nearby markets reported prices, but {county}'s own {price_type.lower()} price was not "
                         f"recorded in {month}. Type the price at your market on the left to compare.")
             else:
@@ -553,7 +553,7 @@ if page == "Price forecast":
                     icon, tone, head = "✓", "#7ee2a8", f"Buy in {best['county_b']}"
                     body = (f"KES {best['price']:,.0f} per {u} there, KES {local:,.0f} in {county}. "
                             f"Transport about KES {best['transport']:,.1f} per {u}.")
-                    stat = (f'<div style="margin-top: 10px;"><span style="font-size: 0.75rem; color: #aab6e8; '
+                    stat = (f'<div style="margin-top: 10px;"><span style="font-size: 0.75rem; color: #c9c1a3; '
                             f'letter-spacing: 0.05em;">YOU SAVE ABOUT </span><span style="font-size: 1.5rem; '
                             f'font-weight: 800; color: #7ee2a8;">KES {best["net"] * qty:,.0f}</span></div>')
                 else:
@@ -574,20 +574,20 @@ if page == "Price forecast":
                 f'<div style="display: flex; align-items: flex-start; gap: 14px; background: {tone}1a; '
                 f'border: 1px solid {tone}; border-left: 6px solid {tone}; border-radius: 14px; padding: 16px 18px; '
                 f'margin: 28px 0 16px;">'
-                f'<div style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: {tone}; color: #0f1b2d; '
+                f'<div style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: {tone}; color: #0f1f17; '
                 f'display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 800;">'
                 f'{icon}</div>'
                 f'<div style="flex: 1;"><div style="color: {tone}; font-weight: 800; font-size: 1.15rem; line-height: 34px;">'
                 f'{head}'
-                + (' <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #0f1b2d; '
-                   'background: #c7d2fe; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: '
+                + (' <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #0f1f17; '
+                   'background: #e6dfc8; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: '
                    'middle;">INDICATIVE</span>' if indicative and icon != "i" else "")
-                + (' <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #0f1b2d; '
+                + (' <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #0f1f17; '
                    'background: #ffc266; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: '
                    'middle;">YOUR PRICE</span>' if typed and icon != "i" else "")
-                + f'</div><div style="color: #e8ecff; font-size: 0.95rem;">{body}</div>'
+                + f'</div><div style="color: #f5f1e4; font-size: 0.95rem;">{body}</div>'
                 + (f'<div style="display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; '
-                   f'background: #0f1b2d; color: {tone}; font-size: 0.85rem; font-weight: 600;">→ {hint}</div>'
+                   f'background: #0f1f17; color: {tone}; font-size: 0.85rem; font-weight: 600;">→ {hint}</div>'
                    if hint and icon == "i" else "")
                 + f'{stat}</div></div>', unsafe_allow_html=True)
 
@@ -602,8 +602,8 @@ if page == "Price forecast":
                 # mint = the best buy from the answer box (clears the 5% rule after transport); everything else is slate,
                 # so the chart always agrees with the answer
                 chosen = ladder["county_b"] == pick
-                colour = np.where(home, "#ffc266", np.where(chosen, "#7ee2a8", "#5d6fb0"))
-                ink = np.where(home | chosen, "#0f1b2d", "#f2f4f8")
+                colour = np.where(home, "#ffc266", np.where(chosen, "#7ee2a8", "#8aa58f"))
+                ink = np.where(home | chosen, "#0f1f17", "#f2f4f8")
                 inside = [f"  KES {p:,.0f}" for p in ladder["price"]]
                 def after(c, km):
                     n = net_of.get(c)
@@ -619,20 +619,20 @@ if page == "Price forecast":
                                       hovertemplate="%{y}: KES %{x:,.0f}<extra></extra>", showlegend=False))
                 for y, x, t in zip(names, ladder["price"], beside):         # distance and difference after each bar
                     bf.add_annotation(x=x, y=y, text=t, showarrow=False, xanchor="left",
-                                      font=dict(color="#c7d2fe", size=13))
+                                      font=dict(color="#e6dfc8", size=13))
                 bf.update_layout(height=60 + 44 * len(ladder), margin=dict(l=10, r=10, t=10, b=10), bargap=0.32,
-                                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#c7d2fe"))
+                                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"))
                 bf.update_xaxes(visible=False, range=[0, float(ladder["price"].max()) * 2.1])
-                bf.update_yaxes(showline=False, ticks="", tickfont=dict(size=14, color="#e8ecff"))
+                bf.update_yaxes(showline=False, ticks="", tickfont=dict(size=14, color="#f5f1e4"))
                 legend = ('<span style="color:#ffc266">●</span> your county &nbsp; '
                           + ('<span style="color:#7ee2a8">●</span> best buy &nbsp; ' if pick else "")
-                          + '<span style="color:#5d6fb0">●</span> '
+                          + '<span style="color:#8aa58f">●</span> '
                           + ("other counties" if pick else "not worth the trip" if net_of else "nearby county"))
-                st.markdown(f'<div style="border-top: 1px solid #2c3d58; margin-top: 4px; padding-top: 14px; '
+                st.markdown(f'<div style="border-top: 1px solid #2f4a3a; margin-top: 4px; padding-top: 14px; '
                             f'display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px;">'
                             f'<span style="font-size: 1rem; font-weight: 700; color: #f2f4f8;">Prices in nearby counties, '
                             f'{month}</span>'
-                            f'<span style="font-size: 0.85rem; color: #c7d2fe;">{legend}</span></div>',
+                            f'<span style="font-size: 0.85rem; color: #e6dfc8;">{legend}</span></div>',
                             unsafe_allow_html=True)
                 st.plotly_chart(bf, use_container_width=True, config={"displayModeBar": False})
 
@@ -684,7 +684,7 @@ if page == "Where prices may jump":
     by_county["hover"] = [f"<b>{c}</b><br>Jump warning:<br>{foods[c]}" if w else f"<b>{c}</b><br>No warning"
                           for c, w in zip(by_county.index, by_county["warn"])]
     all_foods = pick_crop == "All foods"
-    BANDS = [("No warning", "#2c3d58"), ("1-2 foods", "#f7b267"), ("3-5 foods", "#f4845f"), ("6 or more foods", "#d62839")]
+    BANDS = [("No warning", "#2f4a3a"), ("1-2 foods", "#f7b267"), ("3-5 foods", "#f4845f"), ("6 or more foods", "#d62839")]
     if all_foods:
         z = pd.cut(by_county["n"], [-1, 0, 2, 5, 10_000], labels=False).astype(int)
         scale = [[i / 4 + e, c] for i, (_, c) in enumerate(BANDS) for e in (0, 0.25)]
@@ -693,11 +693,11 @@ if page == "Where prices may jump":
                               else f"<b>{c}</b><br>No warning" for c, n in zip(by_county.index, by_county["n"])]
     else:
         z = by_county["warn"].astype(int)
-        scale, zmin, zmax = [[0, "#2c3d58"], [0.5, "#2c3d58"], [0.5, "#f05252"], [1, "#f05252"]], 0, 1
+        scale, zmin, zmax = [[0, "#2f4a3a"], [0.5, "#2f4a3a"], [0.5, "#f05252"], [1, "#f05252"]], 0, 1
     fig = go.Figure(go.Choropleth(
         geojson=geo, featureidkey="properties.pcode", locations=by_county["pcode"], z=z,
         colorscale=scale, zmin=zmin, zmax=zmax,
-        showscale=False, marker_line_color="#0f1b2d", marker_line_width=0.8,
+        showscale=False, marker_line_color="#0f1f17", marker_line_width=0.8,
         customdata=by_county["hover"], hovertemplate="%{customdata}<extra></extra>"))
     fig.update_geos(visible=False, projection_type="mercator", lonaxis_range=[33.6, 42.2], lataxis_range=[-4.9, 5.2])
     fig.update_layout(height=520, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)",
@@ -718,11 +718,11 @@ if page == "Where prices may jump":
                 + '</div>', unsafe_allow_html=True)
     if all_foods:
         st.markdown("Foods with a jump warning in each county: " + " &nbsp; ".join(
-            f'<span style="color:{"#5d6fb0" if i == 0 else c}">■</span> {lab}' for i, (lab, c) in enumerate(BANDS)),
+            f'<span style="color:{"#8aa58f" if i == 0 else c}">■</span> {lab}' for i, (lab, c) in enumerate(BANDS)),
             unsafe_allow_html=True)
     else:
         st.markdown('<span style="color:#f05252">■</span> Jump warning &nbsp;&nbsp; '
-                    '<span style="color:#5d6fb0">■</span> No warning', unsafe_allow_html=True)
+                    '<span style="color:#8aa58f">■</span> No warning', unsafe_allow_html=True)
     st.plotly_chart(fig, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
     # ranked list of the warnings (replaces the long table): bar = chance of a jump, highest first
@@ -743,7 +743,7 @@ if page == "Where prices may jump":
             rows_html = []
             for _, r in top.iterrows():
                 pct = float(r["spike_probability_pct"])
-                high_tag = ('<span style="font-size: 0.72rem; font-weight: 700; color: #0f1b2d; background: #ffc266; '
+                high_tag = ('<span style="font-size: 0.72rem; font-weight: 700; color: #0f1f17; background: #ffc266; '
                             'border-radius: 999px; padding: 1px 8px; margin-left: 6px;">high for season</span>'
                             if r["phase"] in ("Alert", "Crisis") else "")
                 rows_html.append(
@@ -751,15 +751,15 @@ if page == "Where prices may jump":
                     'minmax(120px, 1fr); gap: 12px; align-items: center; padding: 7px 0; '
                     'border-bottom: 1px solid #24387a;">'
                     f'<div><div style="color: #f2f4f8; font-weight: 600;">{r["county"]}{high_tag}</div>'
-                    f'<div style="color: #c7d2fe; font-size: 0.85rem;">{r["commodity"]} ({r["price_type"].lower()})'
+                    f'<div style="color: #e6dfc8; font-size: 0.85rem;">{r["commodity"]} ({r["price_type"].lower()})'
                     '</div></div>'
                     '<div style="display: flex; align-items: center; gap: 8px;">'
-                    '<div style="flex: 1; height: 10px; border-radius: 6px; background: #2c3d58;">'
+                    '<div style="flex: 1; height: 10px; border-radius: 6px; background: #2f4a3a;">'
                     f'<div style="width: {min(pct, 100):.0f}%; height: 10px; border-radius: 6px; background: #ff9e6b;">'
                     f'</div></div><span style="color: #ff9e6b; font-weight: 700; width: 44px;">{pct:.0f}%</span></div>'
-                    f'<div style="color: #c7d2fe; font-size: 0.9rem; text-align: right;">KES {r["origin_price_kes"]:,.0f}'
+                    f'<div style="color: #e6dfc8; font-size: 0.9rem; text-align: right;">KES {r["origin_price_kes"]:,.0f}'
                     f' → <b style="color: #f2f4f8;">{r["forecast_price_kes"]:,.0f}</b></div></div>')
-            st.markdown('<div style="font-size: 0.8rem; color: #aab6e8; display: grid; grid-template-columns: '
+            st.markdown('<div style="font-size: 0.8rem; color: #c9c1a3; display: grid; grid-template-columns: '
                         'minmax(150px, 1.3fr) minmax(120px, 2fr) minmax(120px, 1fr); gap: 12px;">'
                         '<span>COUNTY AND FOOD</span><span>CHANCE OF A JUMP</span>'
                         f'<span style="text-align: right;">NOW → {pick_month.upper()} (KES)</span></div>'
@@ -783,7 +783,7 @@ if page == "Where prices may jump":
         high = view[view["phase"].isin(["Alert", "Crisis"])]
         if pick:
             high = high[high["commodity"].isin(pick)]
-        st.markdown('<div style="border-top: 1px solid #2c3d58; margin-top: 14px; padding-top: 14px; font-size: 1.05rem; '
+        st.markdown('<div style="border-top: 1px solid #2f4a3a; margin-top: 14px; padding-top: 14px; font-size: 1.05rem; '
                     'font-weight: 700; color: #f2f4f8;"><span style="color: #ffc266;">●</span> High for the season now</div>',
                     unsafe_allow_html=True)
         if high.empty:
@@ -792,7 +792,7 @@ if page == "Where prices may jump":
             high = high.assign(o=high["phase"].map({"Crisis": 0, "Alert": 1})).sort_values(["o", "county"])
             rows_h = []
             for _, r in high.head(3).iterrows():
-                warn_tag = ('<span style="font-size: 0.72rem; font-weight: 700; color: #0f1b2d; background: #f05252; '
+                warn_tag = ('<span style="font-size: 0.72rem; font-weight: 700; color: #0f1f17; background: #f05252; '
                             'border-radius: 999px; padding: 1px 8px; margin-left: 6px;">jump warning</span>'
                             if r["alert"] else "")
                 rows_h.append(
@@ -800,12 +800,12 @@ if page == "Where prices may jump":
                     'minmax(120px, 1fr); gap: 12px; align-items: center; padding: 7px 0; '
                     'border-bottom: 1px solid #24387a;">'
                     f'<div><div style="color: #f2f4f8; font-weight: 600;">{r["county"]}{warn_tag}</div>'
-                    f'<div style="color: #c7d2fe; font-size: 0.85rem;">{r["commodity"]} ({r["price_type"].lower()})'
+                    f'<div style="color: #e6dfc8; font-size: 0.85rem;">{r["commodity"]} ({r["price_type"].lower()})'
                     '</div></div>'
-                    f'<div><span style="font-size: 0.85rem; font-weight: 700; color: #0f1b2d; background: '
+                    f'<div><span style="font-size: 0.85rem; font-weight: 700; color: #0f1f17; background: '
                     f'{"#ff9e6b" if r["phase"] == "Crisis" else "#ffc266"}; border-radius: 999px; padding: 3px 10px;">'
                     f'{SEASON_SHORT.get(r["phase"], r["phase"])} for the season</span></div>'
-                    f'<div style="color: #c7d2fe; font-size: 0.9rem; text-align: right;">KES {r["origin_price_kes"]:,.0f}'
+                    f'<div style="color: #e6dfc8; font-size: 0.9rem; text-align: right;">KES {r["origin_price_kes"]:,.0f}'
                     f' → <b style="color: #f2f4f8;">{r["forecast_price_kes"]:,.0f}</b></div></div>')
             st.markdown("".join(rows_h), unsafe_allow_html=True)
             if len(high) > 3:

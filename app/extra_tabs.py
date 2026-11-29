@@ -19,7 +19,7 @@ from i18n import LANGUAGES, TEXT                    # noqa: E402
 from sms import SMS_MAX, message_for                # noqa: E402
 
 DEMO_PHONE = "+254700000000"
-PANEL = ("background: #1b2c63; border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); "
+PANEL = ("background: rgba(18,40,28,0.70); backdrop-filter: blur(6px); border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); "
          "margin-bottom: 14px;")
 
 
@@ -55,11 +55,11 @@ def location_switch(counties_csv):
 
 # ---------------------------------------------------------------------------------------------- On any phone
 PHONE = """
-<div style="max-width: 320px; margin: auto; background: #05090e; border: 2px solid #2c3d58; border-radius: 28px;
+<div style="max-width: 320px; margin: auto; background: #05090e; border: 2px solid #2f4a3a; border-radius: 28px;
             padding: 22px 16px 26px;">
   <div style="background: #e8f5e9; color: #1b1b1b; border-radius: 10px; padding: 14px; min-height: 260px;
               font-family: monospace; font-size: 14px; line-height: 1.45; white-space: pre-wrap;">{screen}</div>
-  <div style="color: #aab6e8; text-align: center; font-size: 12px; margin-top: 10px;">{status}</div>
+  <div style="color: #c9c1a3; text-align: center; font-size: 12px; margin-top: 10px;">{status}</div>
 </div>"""
 
 
@@ -118,7 +118,7 @@ def phone_tab(result, county):
         lang = c2.selectbox("Language", LANGUAGES, format_func=lambda c: TEXT[c]["name"], key="sms_lang")
         msg = message_for(sms_county, lang)
         if msg:
-            st.markdown(f'<div style="background: #24387a; color: #e8ecff; border-radius: 14px; padding: 12px 14px; '
+            st.markdown(f'<div style="background: rgba(22,48,34,0.72); backdrop-filter: blur(6px); color: #f5f1e4; border-radius: 14px; padding: 12px 14px; '
                         f'max-width: 360px;">{escape(msg)}</div>', unsafe_allow_html=True)
             st.caption(f"{len(msg)} characters: fits in one SMS ({SMS_MAX}).")
         else:
