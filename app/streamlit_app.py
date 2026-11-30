@@ -234,6 +234,57 @@ st.markdown(
     '<div style="width: 64px; height: 5px; background: #7ee2a8; border-radius: 4px; margin: 10px 0 10px;"></div>'
     f'<div style="font-size: 1rem; color: #e6dfc8;">Food price forecast for Kenyan counties. '
     f'Latest prices: {latest:%B %Y}. Forecast: {start} to {months[-1]:%B %Y}.</div></div>', unsafe_allow_html=True)
+
+# moving ticker of the national drivers: oil, diesel, shilling, inflation and rainfall (latest month vs the month before)
+def driver_ticker():
+    nd = pd.read_csv(RAW / "national_drivers_2006_2024.csv")
+    rain = pd.read_csv(RAW / "county_climate_chirps_ndvi.csv").groupby("month")["rain_3m_pct"].mean().dropna()
+    rain = pd.DataFrame({"Month": rain.index.str[:7], "Rainfall": rain.values})
+    # last item: "pct" shows the % change, "pts" shows the change in points (for values that are already percentages)
+    items = [("🛢️", "Oil (Murban)", nd, "Murban crude (USD/bbl)", "USD {:.0f}/barrel", "pct"),
+             ("⛽", "Diesel", nd, "Diesel (KES/L)", "KES {:.0f}/litre", "pct"),
+             ("💵", "Shilling", nd, "KES per USD", "KES {:.1f} per US$", "pct"),
+             ("📈", "Inflation", nd, "Overall inflation, 12-month (%)", "{:.1f}%", "pts"),
+             ("RAIN", "Rainfall, last 3 months", rain, "Rainfall", "{:.0f}% of normal", "pts")]
+    chips = []
+    for icon, label, df, col, fmt, kind in items:
+        x = df[["Month", col]].dropna().tail(2)
+        if len(x) < 2:
+            continue
+        now, before = x[col].iloc[-1], x[col].iloc[-2]
+        chg = (now / before - 1) * 100 if kind == "pct" and before else now - before
+        unit = "%" if kind == "pct" else " pts"
+        arrow, tone = ("▲", "#ffc266") if chg > 0.05 else (("▼", "#8be9ff") if chg < -0.05 else ("●", "#e6dfc8"))
+        if icon == "RAIN" and arrow != "●":    # for rain, more is good news for food prices: green up, orange down
+            tone = "#7ee2a8" if arrow == "▲" else "#ffc266"
+        when = pd.Timestamp(x["Month"].iloc[-1]).strftime("%b %Y")
+        if icon == "RAIN":
+            icon = ('<span class="tk-cloud">☁️<i></i><i></i><i></i></span>')
+        chips.append(f'<span class="tk-item">{icon} <b>{label}</b> {fmt.format(now)} '
+                     f'<span style="color:{tone}">{arrow} {abs(chg):.1f}{unit}</span> <em>{when}</em></span>')
+    row = "".join(chips)
+    st.markdown(f"""
+<style>
+.tk-wrap {{overflow: hidden; border-radius: 12px; background: rgba(18,40,28,0.85); border: 1px solid #2f4a3a;
+           margin: -0.4rem 0 1rem; padding: 9px 0;}}
+.tk-track {{display: inline-flex; white-space: nowrap; animation: tk-move 45s linear infinite;}}
+.tk-wrap:hover .tk-track {{animation-play-state: paused;}}
+.tk-item {{padding: 0 28px; color: #e6dfc8; font-size: 0.95rem; border-right: 1px solid #2f4a3a;}}
+.tk-item b {{color: #f5f1e4; margin-right: 4px;}} .tk-item em {{color: #c9c1a3; font-style: normal; font-size: 0.8rem;}}
+.tk-cloud {{position: relative; display: inline-block; width: 1.3em;}}
+.tk-cloud i {{position: absolute; top: 1.05em; width: 2px; height: 6px; border-radius: 2px; background: #8be9ff;
+              animation: tk-drop 1.1s linear infinite; opacity: 0;}}
+.tk-cloud i:nth-child(1) {{left: 0.25em;}} .tk-cloud i:nth-child(2) {{left: 0.6em; animation-delay: 0.35s;}}
+.tk-cloud i:nth-child(3) {{left: 0.95em; animation-delay: 0.7s;}}
+@keyframes tk-move {{from {{transform: translateX(0);}} to {{transform: translateX(-50%);}}}}
+@keyframes tk-drop {{0% {{transform: translateY(0); opacity: 0;}} 20% {{opacity: 1;}} 100% {{transform: translateY(10px); opacity: 0;}}}}
+@media (prefers-reduced-motion: reduce) {{.tk-track, .tk-cloud i {{animation: none;}}}}
+</style>
+<div class="tk-wrap"><div class="tk-track">{row}{row}</div></div>
+""", unsafe_allow_html=True)
+
+
+driver_ticker()
 if (pd.Timestamp.today().to_period("M") - latest.to_period("M")).n > 2:
     st.caption(f"Newer prices have not been added yet, so this forecast starts from {latest:%B %Y}.")
 
