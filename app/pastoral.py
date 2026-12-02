@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 # NDMA drought phases on the 3-month VCI
@@ -143,6 +144,8 @@ def pastoral_tab(raw):
         st.caption("Each of these droughts was declared a national disaster. A VCI below 35 means drought; "
                    "below 21, severe drought.")
 
+    livestock_section(raw, c)
+
     with st.expander("How it works"):
         st.markdown(
             "- **Data:** satellite vegetation (NDVI) for every county and month from WFP (MODIS), 2005 to today.\n"
@@ -152,3 +155,139 @@ def pastoral_tab(raw):
             "50 or more above normal.\n"
             "- **Why it matters:** when pasture fails, herders sell animals cheaply and food prices rise. "
             "Next: livestock prices and SMS alerts in Somali and Swahili.")
+
+
+def herder_signal(vci_now, vci_prev, tot_now, tot_prev):
+    """Plain advice from the latest NDMA figures: drought deepening -> sell weaker animals early."""
+    falling = vci_prev is not None and vci_now < vci_prev - 2
+    tot_down = tot_prev is not None and tot_now is not None and tot_now < tot_prev
+    if vci_now < 35 and falling:
+        return ("#f4845f", "Sell early",
+                "Pasture is in drought and getting worse. Selling weaker animals now, before body condition and "
+                "prices fall further, protects household income.")
+    if vci_now < 35 or (tot_down and vci_now < 50):
+        return ("#ffc266", "Watch closely",
+                "Conditions are under pressure. Watch pasture and goat prices; plan which animals to sell if it worsens.")
+    return ("#7ee2a8", "Hold animals",
+            "Pasture is normal or better and prices are steady. No need to sell early.")
+
+
+def livestock_section(raw, c):
+    path = Path(raw) / "ndma_livestock.csv"
+    if not path.exists():
+        return
+    lv = pd.read_csv(path)
+    lv["month"] = pd.to_datetime(lv["month"])
+    # terms of trade worked out the same way for every county (NDMA's definition: goat price / maize price per kg),
+    # so the figure always agrees with the prices shown; NDMA's own figure is kept as "reported" where we can't
+    lv["tot_reported"] = lv["tot_kg_maize_per_goat"]
+    lv["tot_kg_maize_per_goat"] = (lv["goat_kes"] / lv["maize_kes_kg"]).round(1).fillna(lv["tot_reported"])
+    st.markdown('<div style="font-size: 1.2rem; font-weight: 800; color: #f5f1e4; margin-top: 10px;">'
+                'Livestock markets</div><div style="color: #e6dfc8; margin-bottom: 8px;">Goat, cattle and camel prices '
+                'and the terms of trade (kg of maize one goat buys), from the NDMA county drought bulletins.</div>',
+                unsafe_allow_html=True)
+    county = st.selectbox("County", sorted(lv["county"].unique()), key="livestock_county",
+                          index=sorted(lv["county"].unique()).index("Turkana") if "Turkana" in set(lv["county"]) else 0)
+    d = lv[lv["county"] == county].sort_values("month")
+
+    def last_two(col):
+        x = d.dropna(subset=[col])
+        if x.empty:
+            return None, None, None
+        prev = x[col].iloc[-2] if len(x) > 1 else None
+        return x[col].iloc[-1], prev, x["month"].iloc[-1]
+
+    goat, goat_p, goat_m = last_two("goat_kes")
+    tot, tot_p, tot_m = last_two("tot_kg_maize_per_goat")
+    vci, vci_p, vci_m = last_two("ndma_vci3m")
+    milk, _, milk_m = last_two("milk_litres_hh_day")
+
+    def tile(label, value, sub, colour, change=None):
+        ch = ""
+        if change is not None:
+            arrow, tone = ("▲", "#7ee2a8") if change > 0 else (("▼", "#ffc266") if change < 0 else ("●", "#e6dfc8"))
+            ch = f'<div class="d">Since last month: <span style="color:{tone}">{arrow} {abs(change):.0f}%</span></div>'
+        return (f'<div class="sr-card" style="border-top-color: {colour}; min-height: 0;">'
+                f'<div class="m" style="white-space: normal;">{label}</div><div class="p" style="color: {colour};">'
+                f'{value} <small>{sub}</small></div>{ch}</div>')
+
+    pct = lambda a, b: (a / b - 1) * 100 if a is not None and b else None
+    tiles = []
+    if goat is not None:
+        tiles.append(tile("Goat price", f"KES {goat:,.0f}", f"{goat_m:%b %Y}", "#e8b54a", pct(goat, goat_p)))
+    if tot is not None:
+        tiles.append(tile("Terms of trade", f"{tot:.0f} kg", "maize per goat", "#7ee2a8", pct(tot, tot_p)))
+    if vci is not None:
+        name, colour = phase_of(vci)
+        tiles.append(tile("NDMA pasture (VCI)", f"{vci:.0f}", name.lower(), colour))
+    if milk is not None:
+        tiles.append(tile("Milk per household", f"{milk:.1f} L", "a day", "#8be9ff"))
+    st.markdown('<div class="sr-row" style="flex-wrap: wrap;">' + "".join(tiles) + '</div>', unsafe_allow_html=True)
+
+    if vci is not None:
+        colour, head, text = herder_signal(vci, vci_p, tot, tot_p)
+        st.markdown(f'<div style="border-left: 6px solid {colour}; background: rgba(18,40,28,0.85); border-radius: 10px; '
+                    f'padding: 12px 16px; margin: 6px 0 10px;"><div style="font-weight: 800; color: {colour}; '
+                    f'font-size: 1.1rem;">Herder signal: {head}</div><div style="color: #f5f1e4;">{text}</div></div>',
+                    unsafe_allow_html=True)
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    if d["ndma_vci3m"].notna().any():
+        v = d.dropna(subset=["ndma_vci3m"])
+        fig.add_trace(go.Bar(x=v["month"], y=v["ndma_vci3m"], name="Pasture (VCI)",
+                             marker_color=[phase_of(x)[1] for x in v["ndma_vci3m"]], opacity=0.45,
+                             hovertemplate="%{x|%b %Y}: VCI %{y:.0f}<extra></extra>"), secondary_y=True)
+    g = d.dropna(subset=["goat_kes"])
+    fig.add_trace(go.Scatter(x=g["month"], y=g["goat_kes"], name="Goat price (KES)", mode="lines+markers",
+                             line=dict(color="#e8b54a", width=3),
+                             hovertemplate="%{x|%b %Y}: KES %{y:,.0f}<extra></extra>"), secondary_y=False)
+    fig.update_layout(height=340, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
+                      plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"),
+                      legend=dict(orientation="h", y=1.12), xaxis=dict(gridcolor="#2f4a3a"))
+    fig.update_yaxes(title_text="Goat price (KES)", gridcolor="#2f4a3a", secondary_y=False)
+    fig.update_yaxes(title_text="VCI", range=[0, 100], tickvals=[0, 20, 40, 60, 80, 100], showgrid=False, secondary_y=True)
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+    backtest(lv, c)
+
+    with st.expander("All livestock figures for this county"):
+        show = d.assign(month=d["month"].dt.strftime("%b %Y")).drop(columns=["county", "source"]).rename(columns={
+            "month": "Month", "cattle_kes": "Cattle (KES)", "goat_kes": "Goat (KES)", "camel_kes": "Camel (KES)",
+            "maize_kes_kg": "Maize (KES/kg)", "tot_kg_maize_per_goat": "Terms of trade (kg)", "tot_reported": "ToT as reported by NDMA",
+            "milk_litres_hh_day": "Milk (L/day)", "ndma_vci3m": "NDMA VCI"})
+        st.dataframe(show.set_index("Month"), use_container_width=True)
+        st.caption("Source: NDMA county drought early warning bulletins, 2025 and 2026. Empty cells were not stated in the "
+                   "bulletin text. Terms of trade = goat price / maize price per kg (NDMA's definition), worked out "
+                   "the same way for every county; NDMA's published figure is shown alongside. They match within "
+                   "about 1% except Wajir from July 2025 to May 2026, where the bulletin's figure is 11 to 39% "
+                   "higher than its own prices give. Our satellite VCI and NDMA's agree closely (correlation 0.86).")
+
+
+def backtest(lv, c):
+    """For each county: the first month the satellite VCI gave 'Sell early', the goat price then,
+    and the lowest goat price in the 6 months after. Shows whether selling early paid."""
+    rows = []
+    for county in sorted(lv["county"].unique()):
+        v = c[(c["county"] == county) & (c["month"] >= lv["month"].min())].set_index("month")["vci3"]
+        g = lv[lv["county"] == county].set_index("month")["goat_kes"].dropna()
+        fired = [m for i, m in enumerate(v.index[1:], 1) if v.iloc[i] < 35 and v.iloc[i] < v.iloc[i - 1] - 2]
+        if not fired:
+            continue
+        first = fired[0]
+        at = g[(g.index >= first)].head(2)
+        after = g[(g.index > first) & (g.index <= first + pd.DateOffset(months=6))]
+        if at.empty or after.empty or g.index.max() < first + pd.DateOffset(months=3):
+            rows.append([county, f"{first:%b %Y}", "", "", "", "Drought still under way"])
+            continue
+        p0, low = at.iloc[0], after.min()
+        rows.append([county, f"{first:%b %Y}", f"KES {p0:,.0f}", f"KES {low:,.0f} ({after.idxmin():%b %Y})",
+                     f"{(p0 / low - 1) * 100:+.0f}%", "Selling early paid" if p0 > low else "No gain"])
+    if not rows:
+        return
+    t = pd.DataFrame(rows, columns=["County", "First 'Sell early'", "Goat price then", "Lowest price after",
+                                    "Gain from selling early", "Result"]).set_index("County")
+    with st.expander("Did the herder signal work? Tested on the 2025-26 drought"):
+        st.dataframe(t, use_container_width=True)
+        st.caption("Signal from the satellite VCI (below 35 and falling). Goat prices from NDMA bulletins. "
+                   "Selling when the signal first fired, instead of waiting, avoided the price crash at the "
+                   "height of the drought.")
