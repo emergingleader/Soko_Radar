@@ -289,7 +289,7 @@ if (pd.Timestamp.today().to_period("M") - latest.to_period("M")).n > 2:
     st.caption(f"Newer prices have not been added yet, so this forecast starts from {latest:%B %Y}.")
 
 # page menu at the top of the sidebar (one page shows at a time)
-PAGES = {"Price forecast": ":material/query_stats:", "Where prices may jump": ":material/map:",
+PAGES = {"Price forecast": ":material/query_stats:", "Where prices may jump": ":material/map:", "Drought watch": ":material/grass:",
          "On any phone": ":material/smartphone:", "Does it work?": ":material/fact_check:", "About": ":material/info:"}
 with st.sidebar:
     page = st.radio("Menu", list(PAGES), key="page", label_visibility="collapsed",
@@ -872,6 +872,11 @@ if page == "Where prices may jump":
                                icon=":material/download:")
 
 # Page 3: USSD and SMS preview; page 4: test results; page 5: about (app/extra_tabs.py)
+# Page: drought watch for arid counties (app/pastoral.py)
+if page == "Drought watch":
+    import pastoral
+    pastoral.pastoral_tab(RAW)
+
 if page == "On any phone":
     extra.phone_tab(result, county)
 if page == "Does it work?":
