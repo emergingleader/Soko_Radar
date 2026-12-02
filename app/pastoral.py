@@ -249,6 +249,7 @@ def livestock_section(raw, c):
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
     backtest(lv, c)
+    backtest_history(Path(raw) / "ndma_tot_history.csv", c)
 
     with st.expander("All livestock figures for this county"):
         show = d.assign(month=d["month"].dt.strftime("%b %Y")).drop(columns=["county", "source"]).rename(columns={
@@ -291,3 +292,53 @@ def backtest(lv, c):
         st.caption("Signal from the satellite VCI (below 35 and falling). Goat prices from NDMA bulletins. "
                    "Selling when the signal first fired, instead of waiting, avoided the price crash at the "
                    "height of the drought.")
+
+
+def backtest_history(path, c):
+    """Longer test (2020 onwards): every time the satellite VCI fired 'Sell early', did NDMA's terms of trade
+    (kg of maize a goat buys) fall by 5% or more in the next 6 months? True warning if yes, false alarm if no."""
+    if not path.exists():
+        return
+    h = pd.read_csv(path)
+    h["month"] = pd.to_datetime(h["month"])
+    rows, charts = [], {}
+    for county in sorted(h["county"].unique()):
+        t = h[h["county"] == county].set_index("month")["tot_reported"].dropna()
+        v = c[(c["county"] == county) & (c["month"] >= t.index.min())].set_index("month")["vci3"]
+        fired = [m for i, m in enumerate(v.index[1:], 1) if v.iloc[i] < 35 and v.iloc[i] < v.iloc[i - 1] - 2]
+        charts[county] = (t, fired)
+        episodes, last = [], None
+        for m in fired:                      # a new warning only after 4 quiet months
+            if last is None or (m.to_period("M") - last.to_period("M")).n >= 4:
+                episodes.append(m)
+            last = m
+        for e in episodes:
+            at = t[(t.index >= e) & (t.index <= e + pd.DateOffset(months=1))].head(1)
+            after = t[(t.index > e) & (t.index <= e + pd.DateOffset(months=6))]
+            if at.empty or len(after) < 2:
+                continue
+            t0, low = at.iloc[0], after.min()
+            rows.append([county, f"{e:%b %Y}", f"{t0:.0f} kg", f"{low:.0f} kg ({after.idxmin():%b %Y})",
+                         "True warning" if low < t0 * 0.95 else "False alarm"])
+    if not rows:
+        return
+    t = pd.DataFrame(rows, columns=["County", "Warning", "Terms of trade then", "Lowest in next 6 months", "Result"])
+    n_true = (t["Result"] == "True warning").sum()
+    with st.expander(f"Longer test since 2020: {n_true} of {len(t)} warnings were followed by a fall in terms of trade"):
+        pick = st.selectbox("County", sorted(charts), key="hist_county")
+        tot, fired = charts[pick]
+        fig = go.Figure(go.Scatter(x=tot.index, y=tot.values, mode="lines+markers", line=dict(color="#7ee2a8", width=2.4),
+                                   name="Terms of trade", hovertemplate="%{x|%b %Y}: %{y:.0f} kg<extra></extra>"))
+        for m in fired:
+            fig.add_vrect(x0=m - pd.DateOffset(days=15), x1=m + pd.DateOffset(days=15), fillcolor="#f4845f",
+                          opacity=0.35, line_width=0)
+        fig.update_layout(height=300, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
+                          plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"), showlegend=False,
+                          yaxis=dict(title="kg of maize per goat", gridcolor="#2f4a3a"), xaxis=dict(gridcolor="#2f4a3a"))
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.caption("Green line: NDMA terms of trade. Orange bands: months the satellite signal said 'Sell early'.")
+        st.dataframe(t.set_index("County"), use_container_width=True)
+        st.caption("Covers the 2021-22 drought (the worst in 40 years), the wet El Niño year 2023 and the 2025-26 "
+                   "drought. A true warning means the goat's buying power fell by 5% or more within 6 months. "
+                   "Some falls were not warned early, for example Garissa in late 2025, where the warning came "
+                   "only in December.")
