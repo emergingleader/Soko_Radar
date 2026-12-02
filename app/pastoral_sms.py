@@ -39,6 +39,7 @@ HOME = Path.home()
 API = {"sandbox": "https://api.sandbox.africastalking.com/version1/messaging",
        "live": "https://api.africastalking.com/version1/messaging"}
 
+STOP_NUMBER = "0701558988"                     # herders text STOP here; set them to active = no
 SIGNAL_KEY = {"Sell early": "sell", "Watch closely": "watch", "Hold animals": "hold"}
 MONTHS = {
     "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -50,15 +51,15 @@ TEXT = {
     "en": {"sell": "Drought getting worse, pasture {v}/100. Sell weaker animals now before prices fall.",
            "watch": "Pasture under pressure, {v}/100. Watch pasture and goat prices; plan which animals to sell.",
            "hold": "Pasture good, {v}/100. No need to sell early.",
-           "goat": " Goat KES {p}.", "stop": " STOP to end"},
+           "goat": " Goat KES {p}.", "stop": " Stop: SMS STOP {n}"},
     "sw": {"sell": "Ukame unazidi, malisho {v}/100. Uza mifugo dhaifu sasa kabla bei haijashuka.",
            "watch": "Malisho hatarini, {v}/100. Fuatilia malisho na bei ya mbuzi; panga mifugo ya kuuza.",
            "hold": "Malisho ni mazuri, {v}/100. Hakuna haja ya kuuza mapema.",
-           "goat": " Mbuzi KES {p}.", "stop": " STOP kusitisha"},
+           "goat": " Mbuzi KES {p}.", "stop": " Kusitisha: SMS STOP {n}"},
     "so": {"sell": "Abaartu way sii xumaanaysaa, daaqa {v}/100. Iibi xoolaha liita hadda inta qiimuhu dhicin.",
            "watch": "Daaqu wuu yaraanayaa, {v}/100. La soco daaqa iyo qiimaha riyaha; qorshee iibka.",
            "hold": "Daaqu waa fiican yahay, {v}/100. Looma baahna in hore loo iibiyo.",
-           "goat": " Ri' KES {p}.", "stop": " STOP si aad u joojiso"},
+           "goat": " Ri' KES {p}.", "stop": " Joojin: SMS STOP {n}"},
 }
 GSM = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿"
           "abcdefghijklmnopqrstuvwxyzäöñüà")
@@ -119,7 +120,7 @@ def message(lang, county, when, info):
     t = TEXT[lang]
     body = t[SIGNAL_KEY[info["signal"]]].format(v=round(info["vci"]))
     goat = t["goat"].format(p=f"{info['goat']:,.0f}") if info["goat"] is not None else ""
-    return f"SokoRadar {county} {MONTHS[lang][when.month - 1]} {when.year}: {body}{goat}{t['stop']}"
+    return f"SokoRadar {county} {MONTHS[lang][when.month - 1]} {when.year}: {body}{goat}{t['stop'].format(n=STOP_NUMBER)}"
 
 
 def sms_parts(text):
