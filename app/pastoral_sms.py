@@ -106,6 +106,7 @@ def load_subscribers(path):
     s["phone_e164"] = s["phone"].map(phone_ok)
     s["language"] = s["language"].str.strip().str.lower()
     s["county"] = s["county"].str.strip().str.title()
+    s["channel"] = (s["channel"] if "channel" in s else pd.Series("", index=s.index)).str.strip().str.lower().replace("", "sms")
     s["ok"] = (s["active"].str.strip().str.lower() == "yes") & (s["consent_date"].str.strip() != "") \
         & s["phone_e164"].notna() & s["language"].isin(TEXT)
     for _, r in s[~s["ok"]].iterrows():
@@ -183,7 +184,7 @@ def main():
                         & sent["status"].str.startswith("Success"), "phone"])
 
     outbox = {}
-    for _, s in subs.iterrows():
+    for _, s in subs[subs["channel"].isin(["sms", "both"])].iterrows():
         if s["county"] not in signals:
             print(f"  Skipping {s['name']}: no signal for county '{s['county']}' (arid counties only)")
             continue
