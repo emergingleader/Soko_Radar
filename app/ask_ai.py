@@ -1,18 +1,19 @@
-"""Ask SokoRadar: an AI helper that answers questions in Swahili, Somali or English
-using only SokoRadar's own numbers (food price forecasts, jump warnings, drought signal, NDMA livestock prices).
+"""Ask SokoRadar: a smart assistant that answers in Swahili, Somali or English from SokoRadar's own numbers.
 
-How it works:
-  1. From the question, find the counties and foods it is about (sidebar county if none is named).
-  2. Collect those numbers from the app into a short data sheet.
-  3. Send the question and the data sheet to Claude (Haiku), with instructions to answer only from the sheet.
-  4. Show the answer, and the exact numbers it used, under it.
+Free mode (no key): keyword rules find the language, county, food, month and type of question, and the answer is a
+sentence template filled with SokoRadar's numbers. Nothing is made up.
+AI mode (optional): if ANTHROPIC_API_KEY is in Streamlit secrets, Claude writes the answer from the same numbers.
+It falls back to free mode at the limits (15 per visit, 300 a day) or if the AI service fails.
 
-The API key is read from Streamlit secrets (ANTHROPIC_API_KEY). It is never in the code or on GitHub.
-Without a key (the free mode), answers come from sentence templates in Swahili, Somali and English filled with
-SokoRadar's numbers, so it costs nothing. With a key, Claude writes the answer instead.
-Limits for the paid mode: 15 questions per visitor session and 300 per day; after that it falls back to free mode.
+Questions it answers:
+  price now and forecast (next month, in 2 or 3 months, or a named month), retail or wholesale
+  will a food jump, which foods may jump in a county, is the price normal for the season
+  where to buy cheaper near a county (after transport), where in Kenya a food is cheapest
+  should I sell my animals, livestock prices, goat to maize terms of trade, which counties are in drought
+  how accurate is SokoRadar, how to get SMS alerts, what can you do
 """
 import datetime as dt
+import difflib
 import re
 from pathlib import Path
 
@@ -24,155 +25,63 @@ MODEL = "claude-haiku-5-5"
 API_URL = "https://api.anthropic.com/v1/messages"
 PER_SESSION = 15
 PER_DAY = 300
+ARID = ["Baringo", "Garissa", "Isiolo", "Mandera", "Marsabit", "Samburu", "Tana River", "Turkana", "Wajir"]
+FOODS = ["Dry Maize", "Beans Rosecoco", "Sorghum", "Red Irish Potatoes"]
 
-# words people may use for each food, in English, Swahili and Somali
+# ---------------------------------------------------------------- words people use
 FOOD_WORDS = {
-    "Dry Maize": ["maize", "corn", "mahindi", "galley", "gallay", "unga"],
+    "Dry Maize": ["maize", "corn", "mahindi", "unga", "galley", "gallay"],
     "Beans Rosecoco": ["beans", "bean", "maharagwe", "maharage", "digir", "rosecoco"],
     "Sorghum": ["sorghum", "mtama", "masago", "haruur"],
-    "Red Irish Potatoes": ["potato", "potatoes", "viazi", "baradho", "waru"],
+    "Red Irish Potatoes": ["potato", "viazi", "baradho", "waru"],
 }
-LIVESTOCK_WORDS = ["goat", "goats", "cattle", "cow", "camel", "livestock", "drought", "pasture", "rain",
-                   "mbuzi", "ng'ombe", "ngombe", "ngamia", "mifugo", "ukame", "malisho", "mvua",
-                   "ri'", "riyo", "ari", "lo'", "geel", "xoolo", "xoolaha", "abaar", "daaq", "roob"]
+LIVESTOCK_WORDS = ["goat", "cattle", "cow", "camel", "livestock", "animal", "herd", "sheep",
+                   "mbuzi", "ng'ombe", "ngombe", "ngamia", "mifugo", "kondoo",
+                   "ri'", "riyo", "riyaha", " ari ", " lo' ", "geel", "xoolo", "xoolaha"]
+DROUGHT_WORDS = ["drought", "pasture", "ukame", "malisho", "kiangazi", "abaar", "daaq"]
+SELL_WORDS = ["sell", " uza ", "niuze", "kuuza", "iibi", "iibiyaa", "iibiyo", "iibin"]
+JUMP_WORDS = ["jump", "spike", "shoot up", "rise", "go up", "increase", "warning", "alert",
+              "panda", "tahadhari", "ongezeka", "kor u kac", "kordh", "digniin", "kici"]
+SEASON_WORDS = ["season", "normal", "usual", "msimu", "kawaida", "xilli", "caadi"]
+BUY_WORDS = ["where to buy", "where can i buy", "where should i buy", "buy cheaper", "cheaper", "cheapest", "cheap",
+             "lowest", "nunua wapi", "ninunue wapi", "wapi", "rahisi", "nafuu", "bei ya chini",
+             "xagee", "jaban", "iibsado", "iibsan"]
+KENYA_WORDS = ["kenya", "country", "nchini", "nchi nzima", "dalka", "everywhere"]
+WHOLESALE_WORDS = ["wholesale", "jumla", "jumlo"]
+SMS_WORDS = ["sms", "text me", "alert me", "subscribe", "sign up", "ussd", "ujumbe", "jiandikisha", "fariin",
+             "is diiwaangeli", "any phone", "kabambe", "feature phone"]
+ACCURACY_WORDS = ["accurate", "accuracy", "trust", "reliable", "sahihi", "kuamini", "uhakika", "lagu kalsoonaan", "saxsan"]
+HELP_WORDS = ["help", "what can you", "how do i use", "msaada", "unaweza", "caawin", "maxaad"]
+GREET_WORDS = ["hello", "hi", "hey", "habari", "jambo", "mambo", "salaam", "salaan", "asc", "nabad"]
 
-ARID = ["Baringo", "Garissa", "Isiolo", "Mandera", "Marsabit", "Samburu", "Tana River", "Turkana", "Wajir"]
+SO_HINTS = ["qiimaha", "waa", "maxay", "imisa", "sidee", "iyo", "xoolaha", "galley", "digir", "masago", "baradho",
+            "ri'", "riyo", "geel", "abaar", "daaq", "kor u", "iibi", "suuqa", "bisha", "xagee", "jaban",
+            " ma ", "gobol", "salaan", "bilood"]
+SW_HINTS = ["bei", "mwezi", "ujao", "mahindi", "maharagwe", "mtama", "viazi", "mbuzi", "ngombe", "ng'ombe",
+            "ngamia", "mifugo", "nini", " je ", "gani", " kwa ", "niuze", "panda", "ukame", "sasa",
+            "wapi", "nunua", "rahisi", "habari", "jambo", "miezi", "kaunti", "sahihi", "ziko", "nina"]
+
+MONTH_WORDS = {
+    1: ["january", "januari", "jannaayo"], 2: ["february", "februari", "febraayo"], 3: ["march", "machi", "maarso"],
+    4: ["april", "aprili", "abriil"], 5: ["may", "mei", "maajo"], 6: ["june", "juni", "juun"],
+    7: ["july", "julai", "luulyo"], 8: ["august", "agosti", "agoosto"], 9: ["september", "septemba", "sebtembar"],
+    10: ["october", "oktoba", "oktoobar"], 11: ["november", "novemba", "nofembar"], 12: ["december", "desemba", "desembar"],
+}
+HORIZON_WORDS = {3: ["3 months", "three months", "miezi mitatu", "miezi 3", "saddex bilood", "3 bilood"],
+                 2: ["2 months", "two months", "miezi miwili", "miezi 2", "laba bilood", "2 bilood"]}
 
 EXAMPLES = [
     "Bei ya mahindi Kitui mwezi ujao?",
     "Should I sell my goats in Wajir now?",
     "Qiimaha galleyda Garissa ma kor u kacayaa?",
-    "Which foods may jump in price in Nairobi?",
+    "Where can I buy beans cheaper near Nairobi?",
+    "Ni wapi mahindi ni rahisi zaidi Kenya?",
+    "Which counties are in drought?",
 ]
 
-SYSTEM = """You are Ask SokoRadar, a helper for Kenyan farmers, traders and county officers.
-Answer ONLY from the DATA SHEET you are given. Never invent prices, dates or forecasts.
-If the data sheet does not have what the user asks, say so plainly and suggest what SokoRadar can answer.
-Reply in the same language as the question: Swahili, Somali or English.
-Keep it short: at most 4 sentences, plain words, no tables, no markdown headings.
-Give prices as KES with the unit, and mention the likely range when you give a forecast.
-For a yes or no question like whether to sell or buy, give the signal from the data and the main reason,
-and remind the user that the final decision is theirs.
-End with one short source line, for example: "Source: SokoRadar forecast from KAMIS market prices"
-or "Source: NDMA drought bulletin and satellite pasture data"."""
-
-
-@st.cache_resource
-def _daily_counter():
-    return {"day": None, "n": 0}
-
-
-def _api_key():
-    try:
-        return st.secrets["ANTHROPIC_API_KEY"]
-    except Exception:
-        return None
-
-
-def find_counties(question, counties, default):
-    q = question.lower()
-    hits = [c for c in counties if re.search(r"\b" + re.escape(c.lower()) + r"\b", q)]
-    return hits[:3] or [default]
-
-
-def find_foods(question):
-    q = question.lower()
-    return [food for food, words in FOOD_WORDS.items() if any(w in q for w in words)]
-
-
-def wants_livestock(question):
-    q = question.lower()
-    return any(w in q for w in LIVESTOCK_WORDS)
-
-
-def food_sheet(result, counties, foods):
-    """Forecast rows for these counties and foods, as short lines."""
-    lines = []
-    r = result[result["county"].isin(counties) & result["commodity"].isin(foods)].copy()
-    if r.empty:
-        return lines
-    r = r.sort_values(["county", "commodity", "price_type", "horizon"])
-    for (county, food, ptype), g in r.groupby(["county", "commodity", "price_type"]):
-        first = g.iloc[0]
-        unit = "kg"
-        now = f"{first['origin_price_kes']:,.0f}" + ("" if bool(first["origin_price_is_real"]) else " (estimate)")
-        parts = []
-        for _, x in g.iterrows():
-            rng = ""
-            if pd.notna(x.get("range_low_kes")) and pd.notna(x.get("range_high_kes")):
-                rng = f", likely {x['range_low_kes']:,.0f} to {x['range_high_kes']:,.0f}"
-            jump = ", WARNING may jump 15%+" if bool(x["alert"]) else ""
-            parts.append(f"{pd.Timestamp(x['target_month']):%b %Y}: {x['forecast_price_kes']:,.0f} "
-                         f"({x['forecast_change_pct']:+.1f}%{rng}{jump})")
-        season = f" Season note: {first['phase_message']}." if isinstance(first.get("phase_message"), str) and first.get("phase_message") else ""
-        lines.append(f"- {food}, {county}, {ptype.lower()} price per {unit}: now KES {now} "
-                     f"({pd.Timestamp(first['origin_month']):%b %Y}). Forecast: " + "; ".join(parts) + "." + season)
-    return lines
-
-
-def livestock_sheet(raw, counties):
-    """Drought signal and NDMA livestock prices for arid counties named in the question."""
-    lines = []
-    try:
-        import pastoral
-        vci = pastoral.load_vci(raw)
-    except Exception:
-        return lines
-    arid = set(vci.loc[vci["asal"] == "Arid", "county"])
-    lv_path = Path(raw) / "ndma_livestock.csv"
-    lv = pd.read_csv(lv_path) if lv_path.exists() else pd.DataFrame()
-    for county in counties:
-        if county not in arid:
-            continue
-        g = vci[vci["county"] == county].sort_values("month")
-        now, prev = g["vci3"].iloc[-1], g["vci3"].iloc[-2]
-        _, signal, why = pastoral.herder_signal(now, prev, None, None)
-        lines.append(f"- {county} drought signal ({g['month'].iloc[-1]:%b %Y}): {signal}. Pasture index "
-                     f"{now:.0f}/100 (below 35 is drought), last month {prev:.0f}. {why}")
-        if not lv.empty:
-            x = lv[(lv["county"] == county) & lv["goat_kes"].notna()].sort_values("month")
-            if not x.empty:
-                last = x.iloc[-1]
-                bits = [f"goat KES {last['goat_kes']:,.0f}"]
-                if pd.notna(last.get("cattle_kes")):
-                    bits.append(f"cattle KES {last['cattle_kes']:,.0f}")
-                if pd.notna(last.get("camel_kes")):
-                    bits.append(f"camel KES {last['camel_kes']:,.0f}")
-                if pd.notna(last.get("maize_kes_kg")):
-                    bits.append(f"maize KES {last['maize_kes_kg']:,.0f} per kg")
-                lines.append(f"- {county} NDMA livestock prices ({last['month']}): " + ", ".join(bits) + ".")
-    return lines
-
-
-def build_sheet(question, result, raw, default_county):
-    counties = find_counties(question, sorted(set(result["county"]) | set(ARID)), default_county)
-    foods = find_foods(question)
-    livestock = wants_livestock(question)
-    # a livestock question with no food named gets only livestock data; otherwise all four foods by default
-    lines = [] if (livestock and not foods) else food_sheet(result, counties, foods or list(FOOD_WORDS))
-    if livestock or not lines:
-        lines += livestock_sheet(raw, counties)
-    if not lines:                     # e.g. a livestock question about a county without NDMA data
-        lines = food_sheet(result, counties, list(FOOD_WORDS))
-    if not lines:
-        lines = [f"- No SokoRadar data found for {', '.join(counties)}."]
-    head = f"DATA SHEET (SokoRadar, {dt.date.today():%d %b %Y}). Counties: {', '.join(counties)}."
-    return head + "\n" + "\n".join(lines)
-
-
-# ---------------------------------------------------------------- free answers (no paid AI needed)
-# Understands the question with keyword rules and answers from sentence templates filled with SokoRadar's numbers.
-
-SO_HINTS = ["qiimaha", "waa", "maxay", "imisa", "sidee", "iyo", "xoolaha", "galley", "digir", "masago", "baradho",
-            "ri'", "riyo", "geel", "abaar", "daaq", "ma ", "kor u", "iibi", "suuqa", "bisha"]
-SW_HINTS = ["bei", "mwezi", "ujao", "mahindi", "maharagwe", "mtama", "viazi", "mbuzi", "ngombe", "ng'ombe",
-            "ngamia", "mifugo", "nini", "je ", "gani", "kwa", "niuze", "nauze", "kupanda", "itapanda", "ukame", "sasa"]
-JUMP_WORDS = ["jump", "spike", "alert", "warning", "rise", "go up", "panda", "kupanda", "tahadhari",
-              "kor u kac", "digniin", "kici"]
-WHOLESALE_WORDS = ["wholesale", "jumla", "jumlo"]
-
+# ---------------------------------------------------------------- sentences in three languages
 FOOD_NAME = {
-    "en": {"Dry Maize": "Dry maize", "Beans Rosecoco": "Beans (rosecoco)", "Sorghum": "Sorghum", "Red Irish Potatoes": "Irish potatoes"},
+    "en": {"Dry Maize": "Dry maize", "Beans Rosecoco": "Beans (rosecoco)", "Sorghum": "Sorghum", "Red Irish Potatoes": "Red Irish potatoes"},
     "sw": {"Dry Maize": "Mahindi", "Beans Rosecoco": "Maharagwe", "Sorghum": "Mtama", "Red Irish Potatoes": "Viazi"},
     "so": {"Dry Maize": "Galley", "Beans Rosecoco": "Digir", "Sorghum": "Masago", "Red Irish Potatoes": "Baradho"},
 }
@@ -182,53 +91,123 @@ PRICE_TYPE = {"en": {"Retail": "retail", "Wholesale": "wholesale"},
 MONTHS = {"en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
           "sw": ["Jan", "Feb", "Machi", "Apr", "Mei", "Juni", "Julai", "Ago", "Sep", "Okt", "Nov", "Des"],
           "so": ["Jan", "Feb", "Maarso", "Abriil", "Maajo", "Juun", "Luulyo", "Agoosto", "Sebt", "Okt", "Nof", "Dis"]}
+
 T = {
     "en": {
-        "now": "{food} in {county} ({ptype}): KES {now} per kg now ({m0}).",
-        "fc": " SokoRadar expects about KES {f} in {m1}, likely between {lo} and {hi}.",
+        "price": "{food} in {county} ({ptype}): KES {now} per kg now ({m0}). SokoRadar expects about KES {f} in {m1}, likely between {lo} and {hi}.",
+        "price_nofc": "{food} in {county} ({ptype}): KES {now} per kg now ({m0}).",
+        "est": " (estimate)",
         "jump": " Warning: it may jump 15% or more.",
+        "no_jump_food": " No jump warning for it.",
+        "season": " This price is {msg}.",
         "src_food": "Source: SokoRadar forecast from KAMIS market prices.",
-        "jumps": "In {county}, SokoRadar warns that these may jump 15% or more next month: {list}.",
-        "no_jumps": "No food in {county} has a jump warning for next month.",
-        "signal": "{county} ({m}): {signal}. {why} The pasture index is {v}/100 (drought is below 35).",
-        "goat": " NDMA prices ({m}): goat KES {goat}{more}.",
+        "jumps": "In {county}, these may jump 15% or more by {m1}: {list}.",
+        "no_jumps": "No food in {county} has a jump warning for {m1}.",
+        "buy": "Buy {food} in {best}: KES {pb} per kg there, KES {pl} in {county} ({m0}). Transport by a 5 to 7 tonne truck "
+               "is about KES {tr} per kg, so on a full load of 5,000 kg you save about KES {save}.",
+        "stay": "Buy {food} in {county}. The cheapest nearby is {near} at KES {pn} per kg against KES {pl} in {county}, "
+                "but after transport it does not save at least 5%.",
+        "buy_none": "SokoRadar can't compare {food} for {county} this month, because a recorded price is missing there or nearby.",
+        "here_cheaper": "{county} is already the cheapest nearby for {food}: KES {pl} per kg ({m0}). Next cheapest is {near} at KES {pn}.",
+        "src_buy": "Source: KAMIS recorded prices, road distances and government vehicle hire rates.",
+        "cheapest": "Cheapest {food} ({ptype}) in Kenya, {m0}: {list}. Most expensive: {top}.",
+        "drought_list": "Counties in drought now ({m}, pasture index below 35): {list}.",
+        "no_drought": "No arid county is in drought now ({m}). Lowest pasture index: {list}.",
+        "signal": "{county} ({m}): {signal}. {why} Pasture index {v}/100 (drought is below 35), last month {p}.",
+        "lv": " NDMA prices ({m}): goat KES {goat}{more}.",
+        "tot": " A goat buys about {kg} kg of maize.",
         "decide": " The final decision is yours.",
         "src_lv": "Source: NDMA drought bulletins and satellite pasture data.",
         "not_arid": "SokoRadar has drought and livestock data for the arid counties only: {list}.",
-        "none": "SokoRadar has no numbers for that yet. Ask about maize, beans, sorghum or potato prices in any county, "
-                "or goats and drought in the arid counties.",
+        "accuracy": "SokoRadar's food forecasts were off by about 11% on average one month ahead, a bit more at 2 and 3 months. "
+                    "The jump warning catches about half of sharp rises. Always check the market before you decide.",
+        "sms": "To use SokoRadar on any phone or get SMS alerts, open \"On any phone\" in the menu. It shows the USSD menu "
+               "and how to sign up. Herders in the arid counties can also get a monthly drought SMS in Somali, Swahili or English.",
+        "help": "I answer from SokoRadar's numbers. Try: \"Maize price in Kitui next month?\", \"Will beans jump in Nakuru?\", "
+                "\"Where can I buy maize cheaper near Kitui?\", \"Where is sorghum cheapest in Kenya?\", "
+                "\"Should I sell my goats in Wajir?\", \"Which counties are in drought?\", \"How accurate is SokoRadar?\"",
+        "greet": "Hello! ",
+        "none": "SokoRadar has no numbers for that. Ask about maize, beans, sorghum or potato prices in any county, "
+                "where to buy cheaper, or goats and drought in the arid counties.",
     },
     "sw": {
-        "now": "{food} {county} ({ptype}): KES {now} kwa kilo sasa ({m0}).",
-        "fc": " SokoRadar inatarajia karibu KES {f} mwezi {m1}, kati ya {lo} na {hi}.",
+        "price": "{food} {county} ({ptype}): KES {now} kwa kilo sasa ({m0}). SokoRadar inatarajia karibu KES {f} mwezi {m1}, kati ya {lo} na {hi}.",
+        "price_nofc": "{food} {county} ({ptype}): KES {now} kwa kilo sasa ({m0}).",
+        "est": " (makadirio)",
         "jump": " Tahadhari: bei inaweza kupanda kwa asilimia 15 au zaidi.",
+        "no_jump_food": " Hakuna tahadhari ya kupanda bei.",
+        "season": " Bei hii ni {msg}.",
         "src_food": "Chanzo: utabiri wa SokoRadar, bei za soko za KAMIS.",
-        "jumps": "Katika {county}, SokoRadar inaonya kwamba bei hizi zinaweza kupanda kwa asilimia 15 au zaidi mwezi ujao: {list}.",
-        "no_jumps": "Hakuna chakula {county} chenye tahadhari ya kupanda bei mwezi ujao.",
-        "signal": "{county} ({m}): {signal}. {why} Kipimo cha malisho ni {v}/100 (ukame ni chini ya 35).",
-        "goat": " Bei za NDMA ({m}): mbuzi KES {goat}{more}.",
+        "jumps": "Katika {county}, bei hizi zinaweza kupanda kwa asilimia 15 au zaidi kufikia {m1}: {list}.",
+        "no_jumps": "Hakuna chakula {county} chenye tahadhari ya kupanda bei kwa {m1}.",
+        "buy": "Nunua {food} {best}: KES {pb} kwa kilo huko, KES {pl} {county} ({m0}). Usafiri kwa lori la tani 5 hadi 7 ni "
+               "karibu KES {tr} kwa kilo, kwa hivyo kwa mzigo kamili wa kilo 5,000 unaokoa karibu KES {save}.",
+        "stay": "Nunua {food} hapo hapo {county}. Iliyo rahisi karibu ni {near} kwa KES {pn} kwa kilo dhidi ya KES {pl} {county}, "
+                "lakini baada ya usafiri haiokoi angalau asilimia 5.",
+        "buy_none": "SokoRadar haiwezi kulinganisha {food} kwa {county} mwezi huu, kwa sababu bei iliyorekodiwa haipo huko au karibu.",
+        "here_cheaper": "{county} tayari ndiyo rahisi zaidi karibu kwa {food}: KES {pl} kwa kilo ({m0}). Inayofuata ni {near} kwa KES {pn}.",
+        "src_buy": "Chanzo: bei za KAMIS, umbali wa barabara na viwango vya serikali vya kukodi magari.",
+        "cheapest": "{food} ({ptype}) rahisi zaidi Kenya, {m0}: {list}. Ghali zaidi: {top}.",
+        "drought_list": "Kaunti zilizo katika ukame sasa ({m}, kipimo cha malisho chini ya 35): {list}.",
+        "no_drought": "Hakuna kaunti kame iliyo katika ukame sasa ({m}). Kipimo cha chini kabisa: {list}.",
+        "signal": "{county} ({m}): {signal}. {why} Kipimo cha malisho ni {v}/100 (ukame ni chini ya 35), mwezi uliopita {p}.",
+        "lv": " Bei za NDMA ({m}): mbuzi KES {goat}{more}.",
+        "tot": " Mbuzi mmoja ananunua karibu kilo {kg} za mahindi.",
         "decide": " Uamuzi ni wako.",
         "src_lv": "Chanzo: taarifa za ukame za NDMA na data ya satelaiti.",
         "not_arid": "SokoRadar ina data ya ukame na mifugo kwa kaunti kame pekee: {list}.",
-        "none": "SokoRadar haina takwimu hizo bado. Uliza kuhusu bei ya mahindi, maharagwe, mtama au viazi katika kaunti yoyote, "
-                "au mbuzi na ukame katika kaunti kame.",
+        "accuracy": "Utabiri wa bei wa SokoRadar ulikosea kwa karibu asilimia 11 kwa wastani mwezi mmoja mbele, zaidi kidogo kwa miezi 2 na 3. "
+                    "Tahadhari ya kupanda bei hunasa karibu nusu ya mipando mikubwa. Hakikisha sokoni kabla ya kuamua.",
+        "sms": "Kutumia SokoRadar kwenye simu yoyote au kupata tahadhari kwa SMS, fungua \"On any phone\" kwenye menyu. "
+               "Inaonyesha menyu ya USSD na jinsi ya kujiandikisha. Wafugaji wa kaunti kame wanaweza pia kupata SMS ya ukame kila mwezi.",
+        "help": "Ninajibu kutoka kwa takwimu za SokoRadar. Jaribu: \"Bei ya mahindi Kitui mwezi ujao?\", \"Maharagwe yatapanda Nakuru?\", "
+                "\"Ninunue mahindi wapi karibu na Kitui?\", \"Wapi mtama ni rahisi zaidi Kenya?\", \"Niuze mbuzi Wajir?\", "
+                "\"Kaunti gani ziko katika ukame?\"",
+        "greet": "Habari! ",
+        "none": "SokoRadar haina takwimu hizo. Uliza kuhusu bei ya mahindi, maharagwe, mtama au viazi katika kaunti yoyote, "
+                "wapi kununua kwa bei nafuu, au mbuzi na ukame katika kaunti kame.",
     },
     "so": {
-        "now": "{food} {county} ({ptype}): KES {now} kiiloodii hadda ({m0}).",
-        "fc": " SokoRadar waxay filaysaa qiyaastii KES {f} bisha {m1}, inta u dhaxaysa {lo} iyo {hi}.",
+        "price": "{food} {county} ({ptype}): KES {now} kiiloodii hadda ({m0}). SokoRadar waxay filaysaa qiyaastii KES {f} bisha {m1}, inta u dhaxaysa {lo} iyo {hi}.",
+        "price_nofc": "{food} {county} ({ptype}): KES {now} kiiloodii hadda ({m0}).",
+        "est": " (qiyaas)",
         "jump": " Digniin: qiimuhu wuu kor u kici karaa boqolkiiba 15 ama ka badan.",
+        "no_jump_food": " Ma jirto digniin kor u kac ah.",
+        "season": " Qiimahan waa {msg}.",
         "src_food": "Xigasho: saadaasha SokoRadar, qiimaha suuqa KAMIS.",
-        "jumps": "{county}, SokoRadar waxay ka digaysaa in qiimaha kuwan uu kor u kici karo boqolkiiba 15 ama ka badan bisha soo socota: {list}.",
-        "no_jumps": "{county} ma jirto cunto digniin qiime kor u kac ah leh bisha soo socota.",
-        "signal": "{county} ({m}): {signal}. {why} Cabbirka daaqa waa {v}/100 (abaartu waa ka hooseysa 35).",
-        "goat": " Qiimaha NDMA ({m}): ri' KES {goat}{more}.",
+        "jumps": "{county}, qiimaha kuwan wuu kor u kici karaa boqolkiiba 15 ama ka badan ilaa {m1}: {list}.",
+        "no_jumps": "{county} ma jirto cunto digniin kor u kac ah leh ilaa {m1}.",
+        "buy": "{food} ka iibso {best}: KES {pb} kiiloodii halkaas, KES {pl} {county} ({m0}). Gaadiidka baabuur 5 ilaa 7 tan ah waa "
+               "qiyaastii KES {tr} kiiloodii, markaa rar buuxa oo 5,000 kiilo ah waxaad ku badbaadinaysaa qiyaastii KES {save}.",
+        "stay": "{food} ka iibso {county} gudaheeda. Midda ugu jaban ee u dhow waa {near} oo ah KES {pn} kiiloodii, {county} waa KES {pl}, "
+                "laakiin gaadiidka kadib ma badbaadinayso ugu yaraan boqolkiiba 5.",
+        "buy_none": "SokoRadar ma isbarbardhigi karto {food} {county} bishan, sababtoo ah qiime la diiwaangeliyey halkaas ama agagaarka ma jiro.",
+        "here_cheaper": "{county} ayaa hadda ugu jaban agagaarka {food}: KES {pl} kiiloodii ({m0}). Midda xigta waa {near} oo ah KES {pn}.",
+        "src_buy": "Xigasho: qiimaha KAMIS, masaafada waddooyinka iyo qiimaha kirada gaadiidka dowladda.",
+        "cheapest": "{food} ({ptype}) ugu jaban Kenya, {m0}: {list}. Ugu qaalisan: {top}.",
+        "drought_list": "Gobollada hadda abaarta ku jira ({m}, cabbirka daaqa ka hooseeya 35): {list}.",
+        "no_drought": "Ma jiro gobol qallalan oo hadda abaar ku jira ({m}). Cabbirka ugu hooseeya: {list}.",
+        "signal": "{county} ({m}): {signal}. {why} Cabbirka daaqa waa {v}/100 (abaartu waa ka hooseysa 35), bishii hore {p}.",
+        "lv": " Qiimaha NDMA ({m}): ri' KES {goat}{more}.",
+        "tot": " Hal ri' waxay iibsataa qiyaastii {kg} kiilo oo galley ah.",
         "decide": " Go'aanka adigaa iska leh.",
         "src_lv": "Xigasho: warbixinta abaarta NDMA iyo xogta dayax-gacmeedka.",
         "not_arid": "SokoRadar waxay xog abaar iyo xoolo u haysaa gobollada qallalan oo keliya: {list}.",
-        "none": "SokoRadar xogtaas weli ma hayso. Weydii qiimaha galleyda, digirta, masagada ama baradhada gobol kasta, "
-                "ama riyaha iyo abaarta gobollada qallalan.",
+        "accuracy": "Saadaasha qiimaha SokoRadar waxay ku khaldantay qiyaastii boqolkiiba 11 celcelis ahaan hal bil kahor, wax yar oo ka badan 2 iyo 3 bilood. "
+                    "Digniinta kor u kaca waxay qabataa qiyaastii kala bar kor u kacyada waaweyn. Suuqa hubi intaadan go'aan gaarin.",
+        "sms": "Si aad SokoRadar ugu isticmaasho taleefan kasta ama fariin SMS u hesho, fur \"On any phone\" liiska. Waxay muujinaysaa "
+               "liiska USSD iyo sida loo is diiwaangeliyo. Xoolaleyda gobollada qallalan waxay sidoo kale heli karaan fariin abaareed bil kasta.",
+        "help": "Waxaan ka jawaabaa xogta SokoRadar. Isku day: \"Qiimaha galleyda Garissa bisha soo socota?\", \"Digirta ma kor u kici doontaa Nakuru?\", "
+                "\"Xagee galley jaban laga iibsadaa Kitui agagaarkeeda?\", \"Ri'yaha Wajir ma iibiyaa?\", \"Gobollada abaartu ku jirto?\"",
+        "greet": "Salaan! ",
+        "none": "SokoRadar xogtaas ma hayso. Weydii qiimaha galleyda, digirta, masagada ama baradhada gobol kasta, "
+                "meesha laga iibsado si jaban, ama riyaha iyo abaarta gobollada qallalan.",
     },
 }
+SEASON = {"Normal": {"en": "normal for this time of year", "sw": "ya kawaida kwa wakati huu wa mwaka", "so": "caadi xilligan sanadka"},
+          "Stress": {"en": "above normal for this time of year", "sw": "juu ya kawaida kwa wakati huu wa mwaka", "so": "ka sarreeya caadiga xilligan"},
+          "Alert": {"en": "unusually high for this time of year", "sw": "juu isivyo kawaida kwa wakati huu wa mwaka", "so": "si aan caadi ahayn u sarreeya xilligan"},
+          "Crisis": {"en": "very high for this time of year", "sw": "juu sana kwa wakati huu wa mwaka", "so": "aad ugu sarreeya xilligan"}}
 SIGNAL = {"Sell early": {"en": "Sell early", "sw": "Uza mapema", "so": "Iibi goor hore"},
           "Watch closely": {"en": "Watch closely", "sw": "Fuatilia kwa makini", "so": "Si dhow ula soco"},
           "Hold animals": {"en": "Hold animals", "sw": "Shikilia mifugo", "so": "Hay xoolaha"}}
@@ -242,16 +221,62 @@ WHY = {"Sell early": {"en": "Pasture is in drought and getting worse, so selling
                         "sw": "Malisho ni mazuri, kwa hivyo hakuna haja ya kuuza mapema.",
                         "so": "Daaqu waa fiican yahay, looma baahna in hore wax loo iibiyo."}}
 
+SYSTEM = """You are Ask SokoRadar, a helper for Kenyan farmers, traders and county officers.
+Answer ONLY from the DATA SHEET you are given. Never invent prices, dates or forecasts.
+If the data sheet does not have what the user asks, say so plainly and suggest what SokoRadar can answer.
+Reply in the same language as the question: Swahili, Somali or English.
+Keep it short: at most 4 sentences, plain words, no tables, no markdown headings.
+For a yes or no question like whether to sell or buy, give the signal from the data and the main reason,
+and remind the user that the final decision is theirs.
+End with one short source line taken from the data sheet."""
+
+
+# ---------------------------------------------------------------- reading the question
+def _has(q, words):
+    return any(w in q for w in words)
+
 
 def detect_lang(question):
     q = " " + question.lower() + " "
     so = sum(h in q for h in SO_HINTS)
     sw = sum(h in q for h in SW_HINTS)
-    if so > sw and so > 0:
+    if so > sw:
         return "so"
     if sw > 0:
         return "sw"
     return "en"
+
+
+def find_counties(question, counties):
+    """Counties named in the question, also with small spelling mistakes (Garisa, Kakamenga)."""
+    q = question.lower()
+    hits = [c for c in counties if re.search(r"\b" + re.escape(c.lower()) + r"\b", q)]
+    if not hits:
+        lower = {c.lower(): c for c in counties}
+        for word in re.findall(r"[a-z']{4,}", q):
+            m = difflib.get_close_matches(word, lower.keys(), n=1, cutoff=0.82)
+            if m and lower[m[0]] not in hits:
+                hits.append(lower[m[0]])
+    return hits[:3]
+
+
+def find_foods(question):
+    q = question.lower()
+    return [f for f, words in FOOD_WORDS.items() if _has(q, words)]
+
+
+def find_horizon(question, result):
+    q = question.lower()
+    for h, words in HORIZON_WORDS.items():
+        if _has(q, words):
+            return h
+    for month, words in MONTH_WORDS.items():
+        if any(re.search(r"\b" + w + r"\b", q) for w in words):
+            for h in (1, 2, 3):
+                t = result.loc[result["horizon"] == h, "target_month"]
+                if len(t) and pd.Timestamp(t.iloc[0]).month == month:
+                    return h
+    return 1
 
 
 def _month(ts, lang):
@@ -259,85 +284,214 @@ def _month(ts, lang):
     return f"{MONTHS[lang][ts.month - 1]} {ts.year}"
 
 
-def _food_answer(result, county, foods, ptype, lang):
+def _kes(v):
+    return f"{v:,.0f}"
+
+
+# ---------------------------------------------------------------- data (loaded once, then kept in memory)
+@st.cache_resource(show_spinner=False)
+def _transport():
+    import transport
+    return transport, transport.load_inputs()
+
+
+def _vci(raw):
+    import pastoral
+    return pastoral, pastoral.load_vci(raw)
+
+
+@st.cache_data(show_spinner=False)
+def _livestock(raw):
+    p = Path(raw) / "ndma_livestock.csv"
+    return pd.read_csv(p) if p.exists() else pd.DataFrame()
+
+
+def _row(result, county, food, ptype, h):
+    g = result[(result["county"] == county) & (result["commodity"] == food) & (result["horizon"] == h)]
+    if g.empty:
+        return None
+    x = g[g["price_type"] == ptype]
+    return (x if not x.empty else g).iloc[0]
+
+
+# ---------------------------------------------------------------- answers
+def ans_price(result, county, foods, ptype, h, lang, season_only=False):
     t = T[lang]
     out = []
     for food in foods:
-        g = result[(result["county"] == county) & (result["commodity"] == food) & (result["price_type"] == ptype)]
-        if g.empty and ptype == "Retail":
-            g = result[(result["county"] == county) & (result["commodity"] == food)]
+        r = _row(result, county, food, ptype, h)
+        if r is None:
+            continue
+        now = _kes(r["origin_price_kes"]) + ("" if bool(r["origin_price_is_real"]) else t["est"])
+        base = dict(food=FOOD_NAME[lang][food], county=county, ptype=PRICE_TYPE[lang][r["price_type"]], now=now,
+                    m0=_month(r["origin_month"], lang))
+        if season_only or pd.isna(r.get("range_low_kes")):
+            s = t["price_nofc"].format(**base)
+        else:
+            s = t["price"].format(**base, f=_kes(r["forecast_price_kes"]), m1=_month(r["target_month"], lang),
+                                  lo=_kes(r["range_low_kes"]), hi=_kes(r["range_high_kes"]))
+            s += t["jump"] if bool(r["alert"]) else (t["no_jump_food"] if len(foods) == 1 else "")
+        phase = r.get("phase") if isinstance(r.get("phase"), str) and r.get("phase") in SEASON else "Normal"
+        if season_only or len(foods) == 1:
+            s += t["season"].format(msg=SEASON[phase][lang])
+        out.append(s)
+    return "\n\n".join(out) + "\n\n" + t["src_food"] if out else t["none"]
+
+
+def ans_jumps(result, county, h, lang):
+    t = T[lang]
+    g = result[(result["county"] == county) & (result["horizon"] == h)]
+    if g.empty:
+        return t["none"]
+    m1 = _month(g["target_month"].iloc[0], lang)
+    foods = [FOOD_NAME[lang].get(f, f) for f in dict.fromkeys(g.loc[g["alert"].astype(bool), "commodity"])]
+    s = t["jumps"].format(county=county, m1=m1, list=", ".join(foods)) if foods else t["no_jumps"].format(county=county, m1=m1)
+    return s + "\n\n" + t["src_food"]
+
+
+def ans_where_to_buy(result, county, foods, ptype, lang):
+    """Nearby county at least 5% cheaper after transport: the same rule as the Price forecast page."""
+    t = T[lang]
+    tp, inputs = _transport()
+    rates, pairs = inputs[0], inputs[3]
+    vehicle = rates.index[2]                       # Flat-bed truck 5-7 t, the app's default
+    qty = int(rates.loc[vehicle, "capacity_kg"])
+    now = result[(result["horizon"] == 1) & (result["price_type"] == ptype) & result["origin_price_is_real"].astype(bool)]
+    out = []
+    for food in foods:
+        real = now[now["commodity"] == food]
+        here = real[real["county"] == county]
+        est = False
+        if here.empty:                                    # no recorded price here: use SokoRadar's estimate
+            here = result[(result["horizon"] == 1) & (result["commodity"] == food) & (result["county"] == county)]
+            here = here[here["price_type"] == ptype] if (here["price_type"] == ptype).any() else here
+            est = True
+        near = set(pairs.loc[pairs["county_a"] == county, "county_b"])
+        cand = (real[real["county"].isin(near)][["county", "origin_price_kes"]]
+                .rename(columns={"county": "county_b", "origin_price_kes": "price"}))
+        name = FOOD_NAME[lang][food].lower() if lang == "en" else FOOD_NAME[lang][food]
+        if here.empty or cand.empty:
+            out.append(t["buy_none"].format(food=name, county=county))
+            low = real.sort_values("origin_price_kes").head(3)
+            if len(low):
+                out[-1] += " " + t["cheapest"].format(food=FOOD_NAME[lang][food], ptype=PRICE_TYPE[lang][ptype],
+                                                     m0=_month(low["origin_month"].iloc[0], lang),
+                                                     list=", ".join(f"{r.county} KES {_kes(r.origin_price_kes)}" for r in low.itertuples()),
+                                                     top="").split(". ")[0] + "."
+            continue
+        local = float(here["origin_price_kes"].iloc[0])
+        pl = _kes(local) + (t["est"] if est else "")
+        m0 = _month(here["origin_month"].iloc[0], lang)
+        _, best = tp.advise(county, local, cand, qty, vehicle, inputs)
+        c = cand.sort_values("price").iloc[0]
+        if best is not None:
+            out.append(t["buy"].format(food=name, best=best["county_b"], pb=_kes(best["price"]), pl=pl, county=county,
+                                       m0=m0, tr=f"{best['transport']:,.1f}", save=_kes(best["net"] * qty)))
+        elif local <= c["price"]:
+            out.append(t["here_cheaper"].format(food=name, county=county, pl=pl, m0=m0, near=c["county_b"], pn=_kes(c["price"])))
+        else:
+            out.append(t["stay"].format(food=name, county=county, near=c["county_b"], pn=_kes(c["price"]), pl=pl))
+    return "\n\n".join(out) + "\n\n" + t["src_buy"]
+
+
+def ans_cheapest_kenya(result, foods, ptype, lang):
+    t = T[lang]
+    now = result[(result["horizon"] == 1) & (result["price_type"] == ptype) & result["origin_price_is_real"].astype(bool)]
+    out = []
+    for food in foods:
+        g = now[now["commodity"] == food].sort_values("origin_price_kes")
         if g.empty:
             continue
-        r = g.sort_values("horizon").iloc[0]
-        s = t["now"].format(food=FOOD_NAME[lang][food], county=county, ptype=PRICE_TYPE[lang][r["price_type"]],
-                            now=f"{r['origin_price_kes']:,.0f}", m0=_month(r["origin_month"], lang))
-        lo, hi = r.get("range_low_kes"), r.get("range_high_kes")
-        if pd.notna(lo) and pd.notna(hi):
-            s += t["fc"].format(f=f"{r['forecast_price_kes']:,.0f}", m1=_month(r["target_month"], lang),
-                                lo=f"{lo:,.0f}", hi=f"{hi:,.0f}")
-        if bool(r["alert"]):
-            s += t["jump"]
-        out.append(s)
-    return out
+        low = ", ".join(f"{r.county} KES {_kes(r.origin_price_kes)}" for r in g.head(3).itertuples())
+        top = ", ".join(f"{r.county} KES {_kes(r.origin_price_kes)}" for r in g.tail(2).iloc[::-1].itertuples())
+        out.append(t["cheapest"].format(food=FOOD_NAME[lang][food], ptype=PRICE_TYPE[lang][ptype],
+                                        m0=_month(g["origin_month"].iloc[0], lang), list=low, top=top))
+    return "\n\n".join(out) + "\n\n" + t["src_food"] if out else t["none"]
 
 
-def _jump_answer(result, county, lang):
+def ans_drought_list(raw, lang):
     t = T[lang]
-    g = result[(result["county"] == county) & (result["horizon"] == 1) & result["alert"].astype(bool)]
-    foods = [FOOD_NAME[lang].get(f, f) for f in dict.fromkeys(g["commodity"])]
-    if not foods:
-        return t["no_jumps"].format(county=county)
-    return t["jumps"].format(county=county, list=", ".join(foods))
+    _, vci = _vci(raw)
+    a = vci[vci["county"].isin(ARID)].sort_values("month").groupby("county").tail(1).sort_values("vci3")
+    m = _month(a["month"].max(), lang)
+    dry = a[a["vci3"] < 35]
+    if len(dry):
+        s = t["drought_list"].format(m=m, list=", ".join(f"{r.county} {r.vci3:.0f}" for r in dry.itertuples()))
+    else:
+        s = t["no_drought"].format(m=m, list=", ".join(f"{r.county} {r.vci3:.0f}" for r in a.head(3).itertuples()))
+    return s + "\n\n" + t["src_lv"]
 
 
-def _livestock_answer(raw, county, lang):
+def ans_livestock(raw, county, lang):
     t = T[lang]
-    try:
-        import pastoral
-        vci = pastoral.load_vci(raw)
-    except Exception:
-        return None
-    arid = sorted(set(vci.loc[vci["asal"] == "Arid", "county"]))
-    if county not in arid:
-        return t["not_arid"].format(list=", ".join(arid))
+    if county not in ARID:
+        return t["not_arid"].format(list=", ".join(ARID))
+    pastoral, vci = _vci(raw)
     g = vci[vci["county"] == county].sort_values("month")
     now, prev = g["vci3"].iloc[-1], g["vci3"].iloc[-2]
     _, signal, _ = pastoral.herder_signal(now, prev, None, None)
     s = t["signal"].format(county=county, m=_month(g["month"].iloc[-1], lang), signal=SIGNAL[signal][lang],
-                           why=WHY[signal][lang], v=f"{now:.0f}")
-    lv_path = Path(raw) / "ndma_livestock.csv"
-    if lv_path.exists():
-        lv = pd.read_csv(lv_path)
+                           why=WHY[signal][lang], v=f"{now:.0f}", p=f"{prev:.0f}")
+    lv = _livestock(raw)
+    if not lv.empty:
         x = lv[(lv["county"] == county) & lv["goat_kes"].notna()].sort_values("month")
         if not x.empty:
             last = x.iloc[-1]
             more = ""
             if pd.notna(last.get("cattle_kes")):
-                more += {"en": ", cattle KES ", "sw": ", ng'ombe KES ", "so": ", lo' KES "}[lang] + f"{last['cattle_kes']:,.0f}"
+                more += {"en": ", cattle KES ", "sw": ", ng'ombe KES ", "so": ", lo' KES "}[lang] + _kes(last["cattle_kes"])
             if pd.notna(last.get("camel_kes")):
-                more += {"en": ", camel KES ", "sw": ", ngamia KES ", "so": ", geel KES "}[lang] + f"{last['camel_kes']:,.0f}"
-            s += t["goat"].format(m=_month(last["month"] + "-01", lang), goat=f"{last['goat_kes']:,.0f}", more=more)
-    return s + t["decide"]
+                more += {"en": ", camel KES ", "sw": ", ngamia KES ", "so": ", geel KES "}[lang] + _kes(last["camel_kes"])
+            s += t["lv"].format(m=_month(last["month"] + "-01", lang), goat=_kes(last["goat_kes"]), more=more)
+            if pd.notna(last.get("maize_kes_kg")) and last["maize_kes_kg"] > 0:
+                s += t["tot"].format(kg=f"{last['goat_kes'] / last['maize_kes_kg']:.0f}")
+    return s + t["decide"] + "\n\n" + t["src_lv"]
 
 
 def free_answer(question, result, raw, default_county):
-    """Answer from templates, in the question's language. Returns the answer text."""
+    """The smart assistant: reads the question with keyword rules and answers from SokoRadar's numbers."""
     lang = detect_lang(question)
     t = T[lang]
-    q = question.lower()
-    county = find_counties(question, sorted(set(result["county"]) | set(ARID)), default_county)[0]
+    q = " " + re.sub(r"[?!.,]", " ", question.lower()) + " "
+    named = find_counties(question, sorted(set(result["county"]) | set(ARID)))
+    county = named[0] if named else default_county
     foods = find_foods(question)
-    ptype = "Wholesale" if any(w in q for w in WHOLESALE_WORDS) else "Retail"
+    ptype = "Wholesale" if _has(q, WHOLESALE_WORDS) else "Retail"
+    h = find_horizon(question, result)
+    greet = t["greet"] if _has(q, [f" {w} " for w in GREET_WORDS]) else ""
 
-    if wants_livestock(question) and not foods:
-        s = _livestock_answer(raw, county, lang)
-        return (s + "\n\n" + t["src_lv"]) if s else t["none"]
-    if any(w in q for w in JUMP_WORDS) and not foods:
-        return _jump_answer(result, county, lang) + "\n\n" + t["src_food"]
-    lines = _food_answer(result, county, foods or list(FOOD_WORDS), ptype, lang)
-    if not lines:
-        return t["none"]
-    return "\n\n".join(lines) + "\n\n" + t["src_food"]
+    if _has(q, ACCURACY_WORDS):
+        return greet + t["accuracy"]
+    if _has(q, SMS_WORDS):
+        return greet + t["sms"]
+    if _has(q, BUY_WORDS) and not _has(q, SELL_WORDS):
+        if _has(q, KENYA_WORDS) or not named:
+            return greet + ans_cheapest_kenya(result, foods or ["Dry Maize"], ptype, lang)
+        return greet + ans_where_to_buy(result, county, foods or ["Dry Maize"], ptype, lang)
+    if _has(q, DROUGHT_WORDS) and not named and not foods:
+        return greet + ans_drought_list(raw, lang)
+    if (_has(q, LIVESTOCK_WORDS) or _has(q, DROUGHT_WORDS) or _has(q, SELL_WORDS)) and not foods:
+        return greet + ans_livestock(raw, county, lang)
+    if _has(q, SEASON_WORDS):
+        return greet + ans_price(result, county, foods or FOODS, ptype, h, lang, season_only=True)
+    if _has(q, JUMP_WORDS) and not foods:
+        return greet + ans_jumps(result, county, h, lang)
+    if not foods and not named:
+        return greet + t["help"]
+    return greet + ans_price(result, county, foods or FOODS, ptype, h, lang)
+
+
+# ---------------------------------------------------------------- AI mode (only with a key)
+def _api_key():
+    try:
+        return st.secrets["ANTHROPIC_API_KEY"]
+    except Exception:
+        return None
+
+
+@st.cache_resource
+def _daily_counter():
+    return {"day": None, "n": 0}
 
 
 def ask_claude(key, question, sheet):
@@ -349,20 +503,44 @@ def ask_claude(key, question, sheet):
         timeout=40,
     )
     if r.status_code != 200:
-        raise RuntimeError(f"AI service error {r.status_code}: {r.text[:200]}")
-    data = r.json()
-    return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+        raise RuntimeError(f"AI service error {r.status_code}")
+    return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip()
+
+
+# ---------------------------------------------------------------- the page (plain bubbles, no avatars)
+CSS = """
+<style>
+.ask-q {margin: 18px 0 6px auto; max-width: 85%; width: fit-content; padding: 10px 14px; border-radius: 14px 14px 4px 14px;
+        background: rgba(242,165,65,0.18); border: 1px solid rgba(242,165,65,0.45); font-weight: 600;}
+.ask-a {margin: 0 0 4px 0; max-width: 92%; padding: 12px 16px; border-radius: 14px 14px 14px 4px;
+        background: rgba(46,160,96,0.14); border: 1px solid rgba(46,160,96,0.40); line-height: 1.5;}
+.ask-a small {display: block; margin-top: 8px; opacity: 0.75;}
+</style>
+"""
+
+
+def _esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("$", "&#36;")
+
+
+def _show(turn):
+    st.markdown(f'<div class="ask-q">{_esc(turn["q"])}</div>', unsafe_allow_html=True)
+    parts = turn["a"].strip().split("\n\n")
+    src = ""
+    if len(parts) > 1 and parts[-1].split(":")[0] in ("Source", "Chanzo", "Xigasho"):
+        src = parts.pop()
+    html = "<br><br>".join(_esc(p) for p in parts) + (f"<small>{_esc(src)}</small>" if src else "")
+    st.markdown(f'<div class="ask-a">{html}</div>', unsafe_allow_html=True)
 
 
 def ask_tab(result, raw, county):
+    st.markdown(CSS, unsafe_allow_html=True)
     st.subheader("Ask SokoRadar")
-    st.caption("Ask about food prices or livestock in Swahili, Somali or English. "
-               "Answers come only from SokoRadar's forecasts, NDMA bulletins and satellite data.")
+    st.caption("Ask about food prices, where to buy, livestock or drought, in Swahili, Somali or English. "
+               "Answers come only from SokoRadar's forecasts, KAMIS prices, NDMA bulletins and satellite data.")
 
-    key = _api_key()
-    if "ask_history" not in st.session_state:
-        st.session_state.ask_history = []
-        st.session_state.ask_count = 0
+    st.session_state.setdefault("ask_history", [])
+    st.session_state.setdefault("ask_count", 0)
 
     cols = st.columns(2)
     picked = None
@@ -371,34 +549,30 @@ def ask_tab(result, raw, county):
             picked = ex
 
     for turn in st.session_state.ask_history:
-        with st.chat_message("user"):
-            st.write(turn["q"])
-        with st.chat_message("assistant", avatar=":material/eco:"):
-            st.write(turn["a"])
-            with st.expander("Numbers this answer used"):
-                st.text(turn["sheet"])
+        _show(turn)
 
     typed = st.chat_input("Uliza / Weydii / Ask a question")
-    question = (typed or picked or "").strip()
+    question = (typed or picked or "").strip()[:300]
     if not question:
         return
-    question = question[:300]
 
-    sheet = build_sheet(question, result, raw, county)
+    key = _api_key()
     counter = _daily_counter()
     today = dt.date.today().isoformat()
     if counter["day"] != today:
         counter["day"], counter["n"] = today, 0
 
-    if not key or st.session_state.ask_count >= PER_SESSION or counter["n"] >= PER_DAY:
-        answer = free_answer(question, result, raw, county)      # free: templates filled with SokoRadar's numbers
-    else:
+    facts = free_answer(question, result, raw, county)
+    answer = facts
+    if key and st.session_state.ask_count < PER_SESSION and counter["n"] < PER_DAY:
         with st.spinner("Thinking..."):
             try:
-                answer = ask_claude(key, question, sheet)
+                answer = ask_claude(key, question, "DATA SHEET:\n" + facts) or facts
                 st.session_state.ask_count += 1
                 counter["n"] += 1
             except Exception:
-                answer = free_answer(question, result, raw, county)
-    st.session_state.ask_history.append({"q": question, "a": answer, "sheet": sheet})
-    st.rerun()
+                answer = facts
+
+    turn = {"q": question, "a": answer}
+    st.session_state.ask_history.append(turn)
+    _show(turn)                       # shown straight away, no second page run
