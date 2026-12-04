@@ -16,6 +16,8 @@ import streamlit as st
 # NDMA drought phases on the 3-month VCI
 PHASES = [("Extreme drought", 0, 10, "#d62839"), ("Severe drought", 10, 21, "#f4845f"),
           ("Moderate drought", 21, 35, "#ffc266"), ("Normal", 35, 50, "#8aa58f"), ("Above normal", 50, 101, "#7ee2a8")]
+HEAT_SCALE = [[0, "#6b0010"], [0.10, "#d62839"], [0.21, "#f4845f"], [0.35, "#ffc266"],
+              [0.50, "#c9d98b"], [0.75, "#6fcf8e"], [1, "#2e9e5b"]]
 PAST_DROUGHTS = [("2011 drought", "2011-06", "2011-10"), ("2016-17 drought", "2016-10", "2017-03"),
                  ("2021-22 drought", "2021-09", "2022-10")]
 
@@ -96,20 +98,49 @@ def pastoral_tab(raw):
         cards.append(card(county, r["vci3"], prev, r["rain_3m_pct"], colour, name))
     st.markdown('<div class="sr-row" style="flex-wrap: wrap;">' + "".join(cards) + '</div>', unsafe_allow_html=True)
 
-    # map of all 47 counties by drought phase
+    # heat map of pasture condition for all 47 counties: dark red is the driest, green the best
     geo = load_shapes(str(raw))
-    z = now["vci3"].apply(lambda v: [p[0] for p in PHASES].index(phase_of(v)[0]))
-    scale = [[min(round(i / 5 + e, 4), 1), p[3]] for i, p in enumerate(PHASES) for e in (0, 0.2)]
-    hover = [f"<b>{cty}</b><br>VCI {v:.0f}: {phase_of(v)[0]}" for cty, v in zip(now.index, now["vci3"])]
-    fig = go.Figure(go.Choropleth(geojson=geo, featureidkey="properties.pcode", locations=now["pcode"], z=z,
-                                  colorscale=scale, zmin=-0.5, zmax=4.5, showscale=False,
-                                  marker_line_color="#0f1f17", marker_line_width=0.8,
-                                  customdata=hover, hovertemplate="%{customdata}<extra></extra>"))
+    view = st.radio("Map", ["This month", "Play the last 2 years", "Play the 2021-22 drought"],
+                    horizontal=True, key="drought_map_view")
+    if view == "This month":
+        months = [latest]
+    elif view == "Play the last 2 years":
+        months = sorted(c["month"].unique())[-24:]
+    else:
+        months = sorted(m for m in c["month"].unique() if pd.Timestamp("2021-06-01") <= m <= pd.Timestamp("2023-03-01"))
+    months = [pd.Timestamp(m) for m in months]
+
+    def heat_layer(m):
+        d = c[c["month"] == m]
+        hover = [f"<b>{cty}</b><br>{m:%b %Y}<br>VCI {v:.0f}: {phase_of(v)[0]}" for cty, v in zip(d["county"], d["vci3"])]
+        return go.Choropleth(geojson=geo, featureidkey="properties.pcode", locations=d["pcode"], z=d["vci3"],
+                             colorscale=HEAT_SCALE, zmin=0, zmax=100, marker_line_color="#0f1f17", marker_line_width=0.8,
+                             customdata=hover, hovertemplate="%{customdata}<extra></extra>",
+                             colorbar=dict(title=dict(text="Pasture<br>(VCI)", font=dict(color="#e6dfc8")),
+                                           tickvals=[5, 16, 28, 42, 75],
+                                           ticktext=["Extreme drought", "Severe drought", "Moderate drought", "Normal",
+                                                     "Above normal"],
+                                           tickfont=dict(color="#e6dfc8"), len=0.8, thickness=14))
+
+    fig = go.Figure(heat_layer(months[-1] if len(months) == 1 else months[0]))
+    if len(months) > 1:
+        fig.frames = [go.Frame(data=[heat_layer(m)], name=f"{m:%b %Y}") for m in months]
+        step = dict(frame=dict(duration=600, redraw=True), transition=dict(duration=0), mode="immediate")
+        fig.update_layout(
+            updatemenus=[dict(type="buttons", x=0.02, y=0, xanchor="left", yanchor="top", showactive=False,
+                              bgcolor="#e8b54a", font=dict(color="#0f1f17"),
+                              buttons=[dict(label="▶ Play", method="animate", args=[None, dict(step, fromcurrent=True)]),
+                                       dict(label="❚❚ Pause", method="animate",
+                                            args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate")])])],
+            sliders=[dict(active=0, x=0.2, len=0.78, y=0, yanchor="top", font=dict(color="#e6dfc8"),
+                          currentvalue=dict(prefix="Month: ", font=dict(color="#f5f1e4")),
+                          steps=[dict(label=f"{m:%b %y}", method="animate",
+                                      args=[[f"{m:%b %Y}"], dict(step)]) for m in months])])
     fig.update_geos(visible=False, projection_type="mercator", lonaxis_range=[33.6, 42.2], lataxis_range=[-4.9, 5.2])
-    fig.update_layout(height=500, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)",
+    fig.update_layout(height=560 if len(months) == 1 else 640, margin=dict(l=0, r=0, t=10, b=0 if len(months) == 1 else 90), paper_bgcolor="rgba(0,0,0,0)",
                       geo=dict(bgcolor="rgba(0,0,0,0)"))
-    st.markdown(" &nbsp; ".join(f'<span style="color:{col}">■</span> {n}' for n, _, _, col in PHASES),
-                unsafe_allow_html=True)
+    st.caption("Satellite pasture index for every county. Dark red means the driest it has been for that month "
+               "since 2005. Press Play to watch drought spread and ease month by month.")
     st.plotly_chart(fig, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
     # history for one county, with the drought phases as coloured bands
