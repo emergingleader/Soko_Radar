@@ -22,6 +22,36 @@ PAST_DROUGHTS = [("2011 drought", "2011-06", "2011-10"), ("2016-17 drought", "20
                  ("2021-22 drought", "2021-09", "2022-10")]
 
 
+HEAT_ANOM_SCALE = [[0, "#2c7fb8"], [0.33, "#a6d5e8"], [0.5, "#f2efe2"], [0.66, "#ffc266"], [0.83, "#f4845f"], [1, "#6b0010"]]
+
+
+def heat_label(a):
+    if a >= 2:
+        return "Heat wave"
+    if a >= 1:
+        return "Hotter than normal"
+    if a > -1:
+        return "Normal"
+    return "Cooler than normal"
+
+
+@st.cache_data(show_spinner=False)
+def load_heat(raw):
+    """Monthly daytime highs from KMD stations, and how far each month is above that county's normal for the month."""
+    f = Path(raw) / "county_temperature_stations.csv"
+    if not f.exists():
+        return pd.DataFrame()
+    t = pd.read_csv(f)
+    t["month"] = pd.to_datetime(t["month"] + "-01")
+    t["cm"] = t["month"].dt.month
+    base = t[t["month"].dt.year <= 2024].groupby(["county", "cm"])["tmax_c"].agg(normal="mean", years="count")
+    t = t.join(base, on=["county", "cm"])
+    t = t[t["years"] >= 5]
+    t["anom"] = (t["tmax_c"] - t["normal"]).round(1)
+    k = pd.read_csv(Path(raw) / "counties.csv")[["county", "pcode"]]
+    return t.merge(k, on="county")
+
+
 def phase_of(v):
     for name, lo, hi, colour in PHASES:
         if lo <= v < hi:
@@ -98,20 +128,40 @@ def pastoral_tab(raw):
         cards.append(card(county, r["vci3"], prev, r["rain_3m_pct"], colour, name))
     st.markdown('<div class="sr-row" style="flex-wrap: wrap;">' + "".join(cards) + '</div>', unsafe_allow_html=True)
 
-    # heat map of pasture condition for all 47 counties: dark red is the driest, green the best
+    # map of all 47 counties: drought (satellite pasture) or heat (KMD station temperatures), can play month by month
     geo = load_shapes(str(raw))
-    view = st.radio("Map", ["This month", "Play the last 2 years", "Play the 2021-22 drought"],
+    heat = load_heat(str(raw))
+    layer = st.radio("Show", ["Drought (pasture)", "Heat (temperature)"] if len(heat) else ["Drought (pasture)"],
+                     horizontal=True, key="drought_map_layer")
+    is_heat = layer.startswith("Heat")
+    src = heat if is_heat else c
+    view = st.radio("Map", ["Latest month", "Play the last 2 years", "Play the 2021-22 drought"],
                     horizontal=True, key="drought_map_view")
-    if view == "This month":
-        months = [latest]
+    all_months = sorted(pd.Timestamp(m) for m in src["month"].unique())
+    if view == "Latest month":
+        months = all_months[-1:]
     elif view == "Play the last 2 years":
-        months = sorted(c["month"].unique())[-24:]
+        months = all_months[-24:]
     else:
-        months = sorted(m for m in c["month"].unique() if pd.Timestamp("2021-06-01") <= m <= pd.Timestamp("2023-03-01"))
-    months = [pd.Timestamp(m) for m in months]
+        months = [m for m in all_months if pd.Timestamp("2021-06-01") <= m <= pd.Timestamp("2023-03-01")]
 
-    def heat_layer(m):
-        d = c[c["month"] == m]
+    grey = go.Choropleth(geojson=geo, featureidkey="properties.pcode", locations=c.drop_duplicates("county")["pcode"],
+                         z=[0] * c["county"].nunique(), colorscale=[[0, "#3a4a42"], [1, "#3a4a42"]], showscale=False,
+                         marker_line_color="#0f1f17", marker_line_width=0.8, hoverinfo="skip")
+
+    def map_layer(m):
+        d = src[src["month"] == m]
+        if is_heat:
+            hover = [f"<b>{cty}</b><br>{m:%b %Y}<br>Daytime high {t:.1f}°C, {a:+.1f}°C vs normal: {heat_label(a)}"
+                     f"<br>Days at 35°C or more: {h:.0f}<br>Station: {stn}"
+                     for cty, t, a, h, stn in zip(d["county"], d["tmax_c"], d["anom"], d["hot_days_35c"], d["station"])]
+            return go.Choropleth(geojson=geo, featureidkey="properties.pcode", locations=d["pcode"], z=d["anom"],
+                                 colorscale=HEAT_ANOM_SCALE, zmin=-3, zmax=3, marker_line_color="#0f1f17",
+                                 marker_line_width=0.8, customdata=hover, hovertemplate="%{customdata}<extra></extra>",
+                                 colorbar=dict(title=dict(text="Daytime high<br>vs normal", font=dict(color="#e6dfc8")),
+                                               tickvals=[-2, 0, 1.5, 2.6],
+                                               ticktext=["Cooler", "Normal", "Hotter", "Heat wave"],
+                                               tickfont=dict(color="#e6dfc8"), len=0.8, thickness=14))
         hover = [f"<b>{cty}</b><br>{m:%b %Y}<br>VCI {v:.0f}: {phase_of(v)[0]}" for cty, v in zip(d["county"], d["vci3"])]
         return go.Choropleth(geojson=geo, featureidkey="properties.pcode", locations=d["pcode"], z=d["vci3"],
                              colorscale=HEAT_SCALE, zmin=0, zmax=100, marker_line_color="#0f1f17", marker_line_width=0.8,
@@ -122,9 +172,9 @@ def pastoral_tab(raw):
                                                      "Above normal"],
                                            tickfont=dict(color="#e6dfc8"), len=0.8, thickness=14))
 
-    fig = go.Figure(heat_layer(months[-1] if len(months) == 1 else months[0]))
+    fig = go.Figure([grey, map_layer(months[0])])
     if len(months) > 1:
-        fig.frames = [go.Frame(data=[heat_layer(m)], name=f"{m:%b %Y}") for m in months]
+        fig.frames = [go.Frame(data=[grey, map_layer(m)], name=f"{m:%b %Y}") for m in months]
         step = dict(frame=dict(duration=600, redraw=True), transition=dict(duration=0), mode="immediate")
         fig.update_layout(
             updatemenus=[dict(type="buttons", x=0.02, y=0, xanchor="left", yanchor="top", showactive=False,
@@ -137,10 +187,16 @@ def pastoral_tab(raw):
                           steps=[dict(label=f"{m:%b %y}", method="animate",
                                       args=[[f"{m:%b %Y}"], dict(step)]) for m in months])])
     fig.update_geos(visible=False, projection_type="mercator", lonaxis_range=[33.6, 42.2], lataxis_range=[-4.9, 5.2])
-    fig.update_layout(height=560 if len(months) == 1 else 640, margin=dict(l=0, r=0, t=10, b=0 if len(months) == 1 else 90), paper_bgcolor="rgba(0,0,0,0)",
-                      geo=dict(bgcolor="rgba(0,0,0,0)"))
-    st.caption("Satellite pasture index for every county. Dark red means the driest it has been for that month "
-               "since 2005. Press Play to watch drought spread and ease month by month.")
+    fig.update_layout(height=560 if len(months) == 1 else 640, margin=dict(l=0, r=0, t=10, b=0 if len(months) == 1 else 90),
+                      paper_bgcolor="rgba(0,0,0,0)", geo=dict(bgcolor="rgba(0,0,0,0)"))
+    if is_heat:
+        st.caption(f"Real daytime highs from Kenya Meteorological Department stations (shared through NOAA), compared "
+                   f"with each county's normal for that month (2005 to 2024). Red means hotter than normal; 2°C or more "
+                   f"above normal is marked a heat wave. Grey counties have no station within 150 km. "
+                   f"Latest month with readings: {all_months[-1]:%B %Y}.")
+    else:
+        st.caption("Satellite pasture index for every county. Dark red means the driest it has been for that month "
+                   "since 2005. Press Play to watch drought spread and ease month by month.")
     st.plotly_chart(fig, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
     # history for one county, with the drought phases as coloured bands
