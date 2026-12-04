@@ -1,0 +1,47 @@
+# Weekly update of SokoRadar's drivers: inflation (CBK), El Nino index (NOAA) and pasture (WFP NDVI on HDX).
+# Pushes only when something new came in and passed the checks; Streamlit then redeploys the app.
+# To run it by hand: Actions tab, then Update drivers, then Run workflow.
+name: Update drivers
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"       # 05:17 UTC (08:17 Nairobi) every Monday
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install "numpy==2.4.6" "pandas==3.0.5" requests
+
+      - name: Get the latest drivers
+        id: build
+        run: python app/drivers/update_drivers.py
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/raw_data/national_drivers_2006_2024.csv app/raw_data/county_climate_chirps_ndvi.csv app/drivers/sources/cbk_inflation.csv
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+          else
+            git commit -m "Update drivers: ${{ steps.build.outputs.summary }}"
+            git pull --rebase
+            git push
+          fi
