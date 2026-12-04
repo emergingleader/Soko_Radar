@@ -289,7 +289,7 @@ if (pd.Timestamp.today().to_period("M") - latest.to_period("M")).n > 2:
     st.caption(f"Newer prices have not been added yet, so this forecast starts from {latest:%B %Y}.")
 
 # page menu at the top of the sidebar (one page shows at a time)
-PAGES = {"Price forecast": ":material/query_stats:", "Where prices may jump": ":material/map:", "Drought watch": ":material/grass:",
+PAGES = {"Price forecast": ":material/query_stats:", "Where prices may jump": ":material/map:", "Drought watch": ":material/grass:", "Ask SokoRadar": ":material/forum:",
          "On any phone": ":material/smartphone:", "Does it work?": ":material/fact_check:", "About": ":material/info:"}
 with st.sidebar:
     page = st.radio("Menu", list(PAGES), key="page", label_visibility="collapsed",
@@ -876,6 +876,11 @@ if page == "Where prices may jump":
 if page == "Drought watch":
     import pastoral
     pastoral.pastoral_tab(RAW)
+
+# Page: Ask SokoRadar, an AI helper that answers from the app's own numbers (app/ask_ai.py)
+if page == "Ask SokoRadar":
+    import ask_ai
+    ask_ai.ask_tab(result, RAW, county)
 
 if page == "On any phone":
     extra.phone_tab(result, county)
