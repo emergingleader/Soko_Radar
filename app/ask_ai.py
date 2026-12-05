@@ -22,6 +22,8 @@ import pandas as pd
 import requests
 import streamlit as st
 
+import explainers
+
 MODEL = "openai/gpt-oss-120b"          # free on Groq; change here if Groq retires it
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
 PER_SESSION = 15
@@ -130,7 +132,8 @@ T = {
                "and how to sign up. Herders in the arid counties can also get a monthly drought SMS in Somali, Swahili or English.",
         "help": "I answer from SokoRadar's numbers. Try: \"Maize price in Kitui next month?\", \"Will beans jump in Nakuru?\", "
                 "\"Where can I buy maize cheaper near Kitui?\", \"Where is sorghum cheapest in Kenya?\", "
-                "\"Should I sell my goats in Wajir?\", \"Which counties are in drought?\", \"Which county is hottest?\", "
+                "\"Should I sell my goats in Wajir?\", \"Where can I sell my maize for more near Kitui?\", "
+                "\"Why are prices high in Turkana?\", \"Which counties are in drought?\", \"Which county is hottest?\", "
                 "\"How accurate is SokoRadar?\"",
         "heat_top": "Hottest counties in {m} (average daytime high): {list}. {waves}",
         "heat_waves": "Heat wave (2°C or more above normal): {list}.",
@@ -138,6 +141,9 @@ T = {
         "heat_county": "{county} in {m}: average daytime high {t}°C, {a} compared with its normal for that month ({label}). Days at 35°C or more: {h}.",
         "heat_none": "SokoRadar has no temperature data for {county} yet.",
         "src_heat": "Source: Kenya Meteorological Department stations via NOAA, and ERA5 estimates from Open-Meteo.",
+        "sell": "Sell {food} in {best}: KES {pb} per kg there, KES {pl} in {county} ({m0}). Transport by a 5 to 7 tonne truck is about KES {tr} per kg, so on a full load of 5,000 kg you earn about KES {gain} more.",
+        "sell_here": "{county} already pays the most nearby for {food}: KES {pl} per kg ({m0}).",
+        "sell_stay": "Sell {food} in {county}. {near} pays KES {pn} per kg against KES {pl} here, but after transport it is not at least 5% more.",
         "greet": "Hello! ",
         "none": "SokoRadar has no numbers for that. Ask about maize, beans, sorghum or potato prices in any county, "
                 "where to buy cheaper, or goats and drought in the arid counties.",
@@ -182,6 +188,9 @@ T = {
         "heat_county": "{county} {m}: wastani wa joto la mchana {t}°C, {a} ukilinganisha na kawaida ya mwezi huo ({label}). Siku za 35°C au zaidi: {h}.",
         "heat_none": "SokoRadar bado haina data ya joto kwa {county}.",
         "src_heat": "Chanzo: vituo vya Idara ya Hali ya Hewa Kenya kupitia NOAA, na makadirio ya ERA5 kutoka Open-Meteo.",
+        "sell": "Uza {food} {best}: KES {pb} kwa kilo huko, KES {pl} {county} ({m0}). Usafiri kwa lori la tani 5 hadi 7 ni karibu KES {tr} kwa kilo, kwa hivyo kwa mzigo kamili wa kilo 5,000 unapata karibu KES {gain} zaidi.",
+        "sell_here": "{county} tayari inalipa bei ya juu zaidi karibu kwa {food}: KES {pl} kwa kilo ({m0}).",
+        "sell_stay": "Uza {food} hapo hapo {county}. {near} inalipa KES {pn} kwa kilo dhidi ya KES {pl} hapa, lakini baada ya usafiri si zaidi ya asilimia 5.",
         "greet": "Habari! ",
         "none": "SokoRadar haina takwimu hizo. Uliza kuhusu bei ya mahindi, maharagwe, mtama au viazi katika kaunti yoyote, "
                 "wapi kununua kwa bei nafuu, au mbuzi na ukame katika kaunti kame.",
@@ -225,6 +234,9 @@ T = {
         "heat_county": "{county} {m}: celceliska kulaylka maalinta {t}°C, {a} marka loo eego caadiga bishaas ({label}). Maalmaha 35°C ama ka badan: {h}.",
         "heat_none": "SokoRadar weli xog kulayl uma hayso {county}.",
         "src_heat": "Xigasho: saldhigyada Waaxda Saadaasha Hawada Kenya ee NOAA, iyo qiyaasaha ERA5 ee Open-Meteo.",
+        "sell": "{food} ka iibi {best}: KES {pb} kiiladii halkaas, KES {pl} {county} ({m0}). Gaadiidka baabuur 5 ilaa 7 tan ah waa qiyaastii KES {tr} kiiladii, markaa rar buuxa oo 5,000 kiilo ah waxaad helaysaa qiyaastii KES {gain} oo dheeraad ah.",
+        "sell_here": "{county} ayaa hadda bixisa qiimaha ugu sarreeya agagaarka {food}: KES {pl} kiiladii ({m0}).",
+        "sell_stay": "{food} ku iibi {county} gudaheeda. {near} waxay bixisaa KES {pn} kiiladii, halkan waa KES {pl}, laakiin gaadiidka kadib kama badna boqolkiiba 5.",
         "greet": "Salaan! ",
         "none": "SokoRadar xogtaas ma hayso. Weydii qiimaha galleyda, digirta, masagada ama baradhada gobol kasta, "
                 "meesha laga iibsado si jaban, ama riyaha iyo abaarta gobollada qallalan.",
@@ -506,6 +518,48 @@ def ans_where_to_buy(result, county, foods, ptype, lang):
     return "\n\n".join(out) + "\n\n" + t["src_buy"]
 
 
+def ans_where_to_sell(result, county, foods, ptype, lang):
+    """Nearby county that pays at least 5% more after transport (the farmer's side of where to buy)."""
+    t = T[lang]
+    tp, inputs = _transport()
+    rates, pairs = inputs[0], inputs[3]
+    vehicle = rates.index[2]
+    qty = int(rates.loc[vehicle, "capacity_kg"])
+    now = result[(result["horizon"] == 1) & (result["price_type"] == ptype) & result["origin_price_is_real"].astype(bool)]
+    out = []
+    for food in foods:
+        real = now[now["commodity"] == food]
+        here = real[real["county"] == county]
+        est = False
+        if here.empty:
+            here = result[(result["horizon"] == 1) & (result["commodity"] == food) & (result["county"] == county)]
+            here = here[here["price_type"] == ptype] if (here["price_type"] == ptype).any() else here
+            est = True
+        near = set(pairs.loc[pairs["county_a"] == county, "county_b"])
+        cand = (real[real["county"].isin(near)][["county", "origin_price_kes"]]
+                .rename(columns={"county": "county_b", "origin_price_kes": "price"}))
+        name = FOOD_NAME[lang][food].lower() if lang == "en" else FOOD_NAME[lang][food]
+        if here.empty or cand.empty:
+            out.append(t["buy_none"].format(food=name, county=county))
+            continue
+        local = float(here["origin_price_kes"].iloc[0])
+        pl = _kes(local) + (t["est"] if est else "")
+        m0 = _month(here["origin_month"].iloc[0], lang)
+        options, _ = tp.advise(county, local, cand, qty, vehicle, inputs)
+        options = options.assign(sell_net=options["price"] - options["transport"] - local).sort_values(
+            "sell_net", ascending=False)
+        top = options.iloc[0]
+        if top["sell_net"] >= 0.05 * local:
+            out.append(t["sell"].format(food=name, best=top["county_b"], pb=_kes(top["price"]), pl=pl, county=county,
+                                        m0=m0, tr=f"{top['transport']:,.1f}", gain=_kes(top["sell_net"] * qty)))
+        elif options["price"].max() <= local:
+            out.append(t["sell_here"].format(food=name, county=county, pl=pl, m0=m0))
+        else:
+            hi = options.sort_values("price", ascending=False).iloc[0]
+            out.append(t["sell_stay"].format(food=name, county=county, near=hi["county_b"], pn=_kes(hi["price"]), pl=pl))
+    return "\n\n".join(out) + "\n\n" + t["src_buy"]
+
+
 def ans_cheapest_kenya(result, foods, ptype, lang):
     t = T[lang]
     now = result[(result["horizon"] == 1) & (result["price_type"] == ptype) & result["origin_price_is_real"].astype(bool)]
@@ -607,6 +661,14 @@ def free_answer(question, result, raw, default_county, lang=None):
         return greet + t["accuracy"]
     if _has(q, SMS_WORDS):
         return greet + t["sms"]
+    if _has(q, SELL_WORDS) and foods and not _has(q, LIVESTOCK_WORDS):
+        return greet + ans_where_to_sell(result, county, foods, ptype, lang)
+    notes = explainers.find(question)
+    if notes and explainers.is_why(question):
+        extra = ""
+        if foods and named:
+            extra = "\n\n" + ans_price(result, county, foods, ptype, h, lang).rsplit("\n\n", 1)[0]
+        return greet + notes[0][lang] + extra + "\n\n" + explainers.SOURCE[lang]
     if _has(q, BUY_WORDS) and not _has(q, SELL_WORDS):
         if _has(q, KENYA_WORDS) or not named:
             return greet + ans_cheapest_kenya(result, foods or ["Dry Maize"], ptype, lang)
@@ -624,6 +686,8 @@ def free_answer(question, result, raw, default_county, lang=None):
     if _has(q, JUMP_WORDS) and not foods:
         return greet + ans_jumps(result, county, h, lang)
     if not foods and not named:
+        if notes:
+            return greet + notes[0][lang] + "\n\n" + explainers.SOURCE[lang]
         return greet + t["help"]
     return greet + ans_price(result, county, foods or FOODS, ptype, h, lang)
 
@@ -654,6 +718,8 @@ def data_sheet(question, facts, result, raw, county):
             sheet.append(ans_livestock_overview(raw, "en"))
         except Exception:
             pass
+    for n in explainers.find(question):
+        sheet.append(f"Background ({n['id']}): {n['en']} {n['more']}")
     return "\n\n".join(sheet)
 
 

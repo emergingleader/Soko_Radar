@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import where_to_sell
 import confidence
 
 APP = Path(__file__).resolve().parent
@@ -688,6 +689,12 @@ if page == "Price forecast":
                             f'<span style="font-size: 0.85rem; color: #e6dfc8;">{legend}</span></div>',
                             unsafe_allow_html=True)
                 st.plotly_chart(bf, use_container_width=True, config={"displayModeBar": False})
+
+    # where to sell for more: the farmer's side of where to buy, same recorded prices and transport costs
+    with st.container(key="sell_panel"):
+        where_to_sell.panel(county, crop, price_type, prices, latest, u,
+                            transport_inputs(max(f.stat().st_mtime for f in TRANSPORT_FILES)), tp, first,
+                            fc.RECOMMEND_CROPS)
 
     # disclaimer: a small fold-out under Where to buy that opens downwards (an expander, not a pop-over, so it never
     # opens upwards at the bottom of the page)
