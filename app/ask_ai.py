@@ -226,14 +226,15 @@ WHY = {"Sell early": {"en": "Pasture is in drought and getting worse, so selling
                         "so": "Daaqu waa fiican yahay, looma baahna in hore wax loo iibiyo."}}
 
 SYSTEM = """You are Ask SokoRadar, a helper for Kenyan farmers, traders and county officers.
-Answer ONLY from the DATA SHEET you are given. Never invent prices, dates or forecasts.
-If the data sheet does not have what the user asks, say so plainly and suggest what SokoRadar can answer.
-Reply in the same language as the question: Swahili or English.
-Keep it short: at most 4 sentences, plain words, no tables, no markdown headings.
-For a yes or no question like whether to sell or buy, give the signal from the data and the main reason,
+Use ONLY the numbers in the FACTS you are given. Never invent prices, dates or forecasts.
+If the question does not name a food, give the prices for every food in the FACTS for that county.
+If the FACTS truly do not cover the question, say SokoRadar does not have that yet and suggest what it can answer.
+Never mention the words "facts" or "data sheet" to the user.
+Write in the language you are told to use. Keep it short: at most 5 sentences, plain words, no tables, no headings.
+For a yes or no question like whether to sell or buy, give the signal and the main reason,
 and remind the user that the final decision is theirs.
-If the data sheet gives a confidence level for a forecast, mention it.
-End with one short source line taken from the data sheet, starting with "Source:" in English or "Chanzo:" in Swahili."""
+If a forecast has a confidence level, mention it.
+End with the source line from the FACTS, copied exactly, on its own line."""
 
 
 # ---------------------------------------------------------------- reading the question
@@ -519,10 +520,21 @@ def data_sheet(question, facts, result, raw, county):
     return "\n\n".join(sheet)
 
 
+LANG_NAME = {"en": "English", "sw": "Swahili", "so": "Somali"}
+
+
+def looks_wrong(answer, sheet):
+    """Catch an AI reply that ignored the numbers it was given, so the checked answer is shown instead."""
+    a = answer.lower()
+    if not a or "data sheet" in a or "facts" in a:
+        return True
+    return "KES" in sheet and "KES" not in answer and not sheet.startswith(tuple(T[l]["help"][:20] for l in T))
+
+
 def ask_ai(key, question, sheet):
     body = {"model": MODEL, "temperature": 0.2, "max_completion_tokens": 1200,
             "messages": [{"role": "system", "content": SYSTEM},
-                         {"role": "user", "content": f"DATA SHEET:\n{sheet}\n\nQUESTION: {question}"}]}
+                         {"role": "user", "content": f"FACTS:\n{sheet}\n\nANSWER IN: {LANG_NAME[detect_lang(question)]}\n\nQUESTION: {question}"}]}
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     r = requests.post(API_URL, headers=headers, json={**body, "reasoning_effort": "low", "include_reasoning": False},
                       timeout=30)
@@ -595,7 +607,10 @@ def ask_tab(result, raw, county):
             and counter["n"] < PER_DAY):
         with st.spinner("Thinking..."):
             try:
-                answer = ask_ai(key, question, data_sheet(question, facts, result, raw, county)) or facts
+                sheet = data_sheet(question, facts, result, raw, county)
+                answer = ask_ai(key, question, sheet)
+                if looks_wrong(answer, sheet):
+                    answer = facts
                 st.session_state.ask_count += 1
                 counter["n"] += 1
             except Exception:
