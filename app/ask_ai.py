@@ -54,6 +54,7 @@ SMS_WORDS = ["sms", "text me", "alert me", "subscribe", "sign up", "ussd", "ujum
 ACCURACY_WORDS = ["accurate", "accuracy", "trust", "reliable", "sahihi", "kuamini", "uhakika", "lagu kalsoonaan", "saxsan"]
 HELP_WORDS = ["help", "what can you", "how do i use", "msaada", "unaweza", "caawin", "maxaad"]
 HEAT_WORDS = [" hot ", "hottest", "heat", "temperature", " warm", "joto", "kulul", "kulayl", "kuleyl", "heerkul"]
+LANG_ASK = {"so": ["somali", "soomaali", "af-soomaali"], "sw": ["swahili", "kiswahili"]}
 GREET_WORDS = ["hello", "hi", "hey", "habari", "jambo", "mambo", "salaam", "salaan", "asc", "nabad"]
 
 SO_HINTS = ["qiimaha", "waa", "maxay", "imisa", "sidee", "iyo", "xoolaha", "galley", "digir", "masago", "baradho",
@@ -253,7 +254,7 @@ Use ONLY the numbers in the FACTS you are given. Never invent prices, dates or f
 If the question does not name a food, give the prices for every food in the FACTS for that county.
 If the FACTS truly do not cover the question, say SokoRadar does not have that yet and suggest what it can answer.
 Never mention the words "facts" or "data sheet" to the user.
-Write in the language you are told to use. Keep it short: at most 5 sentences, plain words, no tables, no headings.
+Write in the language you are told to use. SokoRadar also answers in Somali and Swahili when the user writes in them. Keep it short: at most 5 sentences, plain words, no tables, no headings.
 For a yes or no question like whether to sell or buy, give the signal and the main reason,
 and remind the user that the final decision is theirs.
 If a forecast has a confidence level, mention it.
@@ -536,6 +537,10 @@ def free_answer(question, result, raw, default_county):
     h = find_horizon(question, result)
     greet = t["greet"] if _has(q, [f" {w} " for w in GREET_WORDS]) else ""
 
+    for want, words in LANG_ASK.items():                  # "can we chat in Somali?" -> yes, in that language
+        if _has(q, words) and not foods and not named:
+            return {"so": "Haa! Af Soomaali waad igu weydiin kartaa. ", "sw": "Ndiyo! Unaweza kuniuliza kwa Kiswahili. "}[want] \
+                + T[want]["help"]
     if _has(q, ACCURACY_WORDS):
         return greet + t["accuracy"]
     if _has(q, SMS_WORDS):
@@ -670,7 +675,8 @@ def ask_tab(result, raw, county):
 
     facts = free_answer(question, result, raw, county)
     answer = facts
-    if (key and detect_lang(question) != "so" and st.session_state.ask_count < PER_SESSION
+    asks_language = any(_has(question.lower(), w) for w in LANG_ASK.values())
+    if (key and detect_lang(question) != "so" and not asks_language and st.session_state.ask_count < PER_SESSION
             and counter["n"] < PER_DAY):
         with st.spinner("Thinking..."):
             try:

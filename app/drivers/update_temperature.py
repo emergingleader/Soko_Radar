@@ -25,30 +25,38 @@ COLS = ["county", "month", "station", "station_km", "tmean_c", "tmax_c", "hot_da
 
 
 def fetch(points, start, end):
-    """Daily max and mean temperature for a list of (county, lat, lon), 10 places per request."""
+    """Daily max and mean temperature for a list of (county, lat, lon), a few places per request, slowly,
+    because Open-Meteo's free plan limits how much can be asked per minute."""
     out = []
-    for i in range(0, len(points), 10):
-        chunk = points[i:i + 10]
+    for i in range(0, len(points), 3):
+        chunk = points[i:i + 3]
         params = {"latitude": ",".join(f"{p[1]:.4f}" for p in chunk),
                   "longitude": ",".join(f"{p[2]:.4f}" for p in chunk),
                   "start_date": start, "end_date": end, "timezone": "Africa/Nairobi",
                   "daily": "temperature_2m_max,temperature_2m_mean"}
-        for attempt in range(3):
+        for attempt in range(6):
             try:
                 r = requests.get(API, params=params, timeout=120)
+                if r.status_code == 429:                   # too many requests: wait a minute and try again
+                    print("  Open-Meteo asks us to slow down, waiting 65 seconds...")
+                    time.sleep(65)
+                    continue
                 r.raise_for_status()
                 break
             except requests.RequestException:
-                if attempt == 2:
+                if attempt == 5:
                     raise
-                time.sleep(10 * (attempt + 1))
+                time.sleep(15 * (attempt + 1))
+        else:
+            raise SystemExit("Open-Meteo kept refusing (too many requests). Try again in an hour. Nothing was changed.")
         data = r.json()
         data = data if isinstance(data, list) else [data]
         for (county, _, _), d in zip(chunk, data):
             day = d["daily"]
             out.append(pd.DataFrame({"county": county, "date": pd.to_datetime(day["time"]),
                                      "tmax": day["temperature_2m_max"], "tmean": day["temperature_2m_mean"]}))
-        time.sleep(1)
+        print(f"  {min(i + 3, len(points))}/{len(points)} places")
+        time.sleep(8)
     return pd.concat(out).dropna()
 
 
@@ -77,8 +85,8 @@ def main():
     with_station = [(r.county, r.center_lat, r.center_lon) for r in k.itertuples() if r.county in have.index]
     without = [(r.county, r.center_lat, r.center_lon) for r in k.itertuples() if r.county not in have.index]
 
-    print(f"Getting ERA5 for {len(with_station)} counties with a station, from 2023...")
-    recent = fetch(with_station, "2023-01-01", end)
+    print(f"Getting ERA5 for {len(with_station)} counties with a station, from 2024 (takes a few minutes)...")
+    recent = fetch(with_station, "2024-01-01", end)
     raw_m = monthly(recent)
     both = raw_m.merge(stations[["county", "month", "tmax_c", "tmean_c"]], on=["county", "month"],
                        suffixes=("_era5", "_stn"))
