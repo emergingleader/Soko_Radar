@@ -36,11 +36,12 @@ FOOD_WORDS = {
     "Sorghum": ["sorghum", "mtama", "masago", "haruur"],
     "Red Irish Potatoes": ["potato", "viazi", "baradho", "waru"],
 }
-LIVESTOCK_WORDS = ["goat", "cattle", "cow", "camel", "livestock", "animal", "herd", "sheep",
+LIVESTOCK_WORDS = ["goat", "cattle", "cow", "camel", "livestock", "live stock", "life stock", "lif stock", "lifestock",
+                   "livestok", "animal", "herd", "sheep", "arig", "xoolahay", "riyahay", "geelay",
                    "mbuzi", "ng'ombe", "ngombe", "ngamia", "mifugo", "kondoo",
-                   "ri'", "riyo", "riyaha", " ari ", " lo' ", "geel", "xoolo", "xoolaha"]
+                   "ri'", "riyo", "riyaha", " ari ", "ariga", "arida", "lo'da", "geela", " lo' ", "geel", "xoolo", "xoolaha"]
 DROUGHT_WORDS = ["drought", "pasture", "ukame", "malisho", "kiangazi", "abaar", "daaq"]
-SELL_WORDS = ["sell", " uza ", "niuze", "kuuza", "iibi", "iibiyaa", "iibiyo", "iibin"]
+SELL_WORDS = ["sell", " uza ", "niuze", "kuuza", "iibi", "iibiyaa", "iibiyo", "iibin", "gadi", "gado"]
 JUMP_WORDS = ["jump", "spike", "shoot up", "rise", "go up", "increase", "warning", "alert",
               "panda", "tahadhari", "ongezeka", "kor u kac", "kordh", "digniin", "kici"]
 SEASON_WORDS = ["season", "normal", "usual", "msimu", "kawaida", "xilli", "caadi"]
@@ -59,7 +60,7 @@ GREET_WORDS = ["hello", "hi", "hey", "habari", "jambo", "mambo", "salaam", "sala
 
 SO_HINTS = ["qiimaha", "waa", "maxay", "imisa", "sidee", "iyo", "xoolaha", "galley", "digir", "masago", "baradho",
             "ri'", "riyo", "geel", "abaar", "daaq", "kor u", "iibi", "suuqa", "bisha", "xagee", "jaban",
-            " ma ", "gobol", "salaan", "bilood", "kulul", "kulayl"]
+            " ma ", "gobol", "salaan", "bilood", "kulul", "kulayl", "hada", "hadda", "karaa", "ayga", "ayda", "arig", "gadi"]
 SW_HINTS = ["bei", "mwezi", "ujao", "mahindi", "maharagwe", "mtama", "viazi", "mbuzi", "ngombe", "ng'ombe",
             "ngamia", "mifugo", "nini", " je ", "gani", " kwa ", "niuze", "panda", "ukame", "sasa",
             "wapi", "nunua", "rahisi", "habari", "jambo", "miezi", "kaunti", "sahihi", "ziko", "nina", "joto"]
@@ -207,8 +208,8 @@ T = {
         "drought_list": "Gobollada hadda abaarta ku jira ({m}, cabbirka daaqa ka hooseeya 35): {list}.",
         "no_drought": "Ma jiro gobol qallalan oo hadda abaar ku jira ({m}). Cabbirka ugu hooseeya: {list}.",
         "signal": "{county} ({m}): {signal}. {why} Cabbirka daaqa waa {v}/100 (abaartu waa ka hooseysa 35), bishii hore {p}.",
-        "lv": " Qiimaha NDMA ({m}): ri' KES {goat}{more}.",
-        "tot": " Hal ri' waxay iibsataa qiyaastii {kg} kiilo oo galley ah.",
+        "lv": " Qiimaha NDMA ({m}): Ariga KES {goat}{more}.",
+        "tot": " Hal neef oo ariga ah waxa lagu iibsadaa qiyaastii {kg} kiilo oo galley ah.",
         "decide": " Go'aanka adigaa iska leh.",
         "src_lv": "Xigasho: warbixinta abaarta NDMA iyo xogta dayax-gacmeedka.",
         "not_arid": "SokoRadar waxay xog abaar iyo xoolo u haysaa gobollada qallalan oo keliya: {list}.",
@@ -217,7 +218,7 @@ T = {
         "sms": "Si aad SokoRadar ugu isticmaasho taleefan kasta ama fariin SMS u hesho, fur \"On any phone\" liiska. Waxay muujinaysaa "
                "liiska USSD iyo sida loo is diiwaangeliyo. Xoolaleyda gobollada qallalan waxay sidoo kale heli karaan fariin abaareed bil kasta.",
         "help": "Waxaan ka jawaabaa xogta SokoRadar. Isku day: \"Qiimaha galleyda Garissa bisha soo socota?\", \"Digirta ma kor u kici doontaa Nakuru?\", "
-                "\"Xagee galley jaban laga iibsadaa Kitui agagaarkeeda?\", \"Ri'yaha Wajir ma iibiyaa?\", \"Gobollada abaartu ku jirto?\"",
+                "\"Xagee galley jaban laga iibsadaa Kitui agagaarkeeda?\", \"Ariga Wajir ma iibiyaa?\", \"Gobollada abaartu ku jirto?\"",
         "heat_top": "Gobollada ugu kulul {m} (celceliska kulaylka maalinta): {list}. {waves}",
         "heat_waves": "Mowjad kulayl (2°C ama ka badan caadiga): {list}.",
         "no_waves": "Ma jirin gobol 2°C ama ka badan caadigiisa.",
@@ -236,6 +237,10 @@ SEASON = {"Normal": {"en": "normal for this time of year", "sw": "ya kawaida kwa
 HEAT_LABEL = {"en": ["Heat wave", "Hotter than normal", "Normal", "Cooler than normal"],
               "sw": ["Wimbi la joto", "Joto kuliko kawaida", "Kawaida", "Baridi kuliko kawaida"],
               "so": ["Mowjad kulayl", "Ka kulul caadiga", "Caadi", "Ka qabow caadiga"]}
+LV_GOAT = {"en": "goat", "sw": "mbuzi", "so": "Ariga"}
+LV_INTRO = {"en": "Livestock signals for the arid counties ({m}): ",
+            "sw": "Ishara za mifugo kwa kaunti kame ({m}): ",
+            "so": "Calaamadaha xoolaha gobollada qallalan ({m}): "}
 SIGNAL = {"Sell early": {"en": "Sell early", "sw": "Uza mapema", "so": "Iibi goor hore"},
           "Watch closely": {"en": "Watch closely", "sw": "Fuatilia kwa makini", "so": "Si dhow ula soco"},
           "Hold animals": {"en": "Hold animals", "sw": "Shikilia mifugo", "so": "Hay xoolaha"}}
@@ -249,7 +254,30 @@ WHY = {"Sell early": {"en": "Pasture is in drought and getting worse, so selling
                         "sw": "Malisho ni mazuri, kwa hivyo hakuna haja ya kuuza mapema.",
                         "so": "Daaqu waa fiican yahay, looma baahna in hore wax loo iibiyo."}}
 
+# ---------------------------------------------------------------- Somali text reviewed by Siraji (December 2026)
+T['so']['price'] = '{food} {county} ({ptype}): KES {now} kiiladii hadda ({m0}). SokoRadar waxay filaysaa qiyaastii KES {f} bisha {m1}, inta u dhaxaysa {lo} iyo {hi}.'
+T['so']['stay'] = '{food} ka iibso {county} gudaheeda. Midda ugu jaban ee u dhow waa {near} oo ah KES {pn} kiiloodii, {county} waa KES {pl}, laakiin qiimaha gaadiidka kadib ma savegarayso ugu yaraan boqolkiiba 5.'
+T['so']['no_drought'] = 'Ma jiro gobol qalayl ah oo hadda abaar ku jira ({m}). Cabbirka ugu hooseeya: {list}.'
+T['so']['signal'] = '{county} ({m}): {signal}. {why} Cabbirka daaqa waa {v}/100 (abaartu waa ka hooseysa 35), bishii lasoodhafey {p}.'
+T['so']['tot'] = ' Halka neef oo ariga ah waxa lagu iibsadaa qiyaastii {kg} kiilo oo galley ah.'
+T['so']['decide'] = " Go'aanka adigaa iska leh."
+T['so']['not_arid'] = 'SokoRadar waxay xog abaar iyo xoolo u haysaa gobollada qallalan oo keliya ah: {list}.'
+T['so']['accuracy'] = "Saadaasha qiimaha SokoRadar waxay ku khaldantay qiyaastii boqolkiiba 11 celcelis ahaan hal bil kahor, wax yar oo ka badan 2 iyo 3 bilood. Digniinta kor u kaca waxay qaban karta qiyaastii kala bar kor u kacyada xawli ah. Suuqa hubi intaadan go'aan gaarin, macmiil."
+T['so']['sms'] = 'Si aad SokoRadar ugu isticmaasho taleefan kasta ama fariin SMS u hesho, fur "On any phone" liiska. Waxay muujinaysaa liiska USSD iyo sida loo is diiwaangeliyo. Xoolaleyda gobollada qallalan ama abaarta saidka ah waxay sidoo kale heli karaan fariin abaareed bil kasta.'
+T['so']['none'] = 'SokoRadar xogtaas ma hayso. Weydii qiimaha galleyda, digirta, masagada ama baradhada gobol kasta, meesha laga iibsado si jaban, ama Ariga iyo abaarta gobollada qallalan.'
+SIGNAL['Watch closely']['so'] = 'Si dhow ula soco oo isha ku hay'
+SIGNAL['Hold animals']['so'] = 'Hay xoolaha oo ha iska iibin hada waqti xaadirkan'
+WHY['Sell early']['so'] = 'Daaqu waa abaar wuuna sii xumaanayaa, sidaas darteed iibinta xoolaha liita ama Caatada ah hadda waxay ilaalisaa dakhliga.'
+WHY['Watch closely']['so'] = 'Daaqu wuu yaraanayaa, ee qorshee xoolaha aad iibin lahayd haddii xaaladdu xumaato. Hadhoow.'
+WHY['Hold animals']['so'] = 'Daaqu waa fiican yahay, looma baahna in hore wax xoolaha loo iibiyo hada.'
+HEAT_LABEL['so'][1] = 'Ka kulul sida caadiga ah'
+HEAT_LABEL['so'][3] = 'Ka qabow sida caadiga'
+T['so'] = {k: v.replace('kiiloodii', 'kiiladii') for k, v in T['so'].items()}   # kiiladii everywhere
+
+
 SYSTEM = """You are Ask SokoRadar, a helper for Kenyan farmers, traders and county officers.
+SokoRadar covers food price forecasts for all 47 counties, where to buy cheaper, livestock prices and sell or hold
+signals for the arid counties, drought and pasture, and temperature.
 Use ONLY the numbers in the FACTS you are given. Never invent prices, dates or forecasts.
 If the question does not name a food, give the prices for every food in the FACTS for that county.
 If the FACTS truly do not cover the question, say SokoRadar does not have that yet and suggest what it can answer.
@@ -266,10 +294,17 @@ def _has(q, words):
     return any(w in q for w in words)
 
 
+EN_HINTS = [" i ", " the ", " what ", " how ", " want ", " is ", " are ", " my ", " we ", " can ", " should ",
+            " which ", " where ", " price", " know ", " more ", " me ", " in ", " of ", " please "]
+
+
 def detect_lang(question):
-    q = " " + question.lower() + " "
+    q = " " + re.sub(r"[?!.,]", " ", question.lower()) + " "
     so = sum(h in q for h in SO_HINTS)
     sw = sum(h in q for h in SW_HINTS)
+    en = sum(h in q for h in EN_HINTS)
+    if en > so and en > sw:
+        return "en"
     if so > sw:
         return "so"
     if sw > 0:
@@ -516,18 +551,45 @@ def ans_livestock(raw, county, lang):
             last = x.iloc[-1]
             more = ""
             if pd.notna(last.get("cattle_kes")):
-                more += {"en": ", cattle KES ", "sw": ", ng'ombe KES ", "so": ", lo' KES "}[lang] + _kes(last["cattle_kes"])
+                more += {"en": ", cattle KES ", "sw": ", ng'ombe KES ", "so": ", Lo'da KES "}[lang] + _kes(last["cattle_kes"])
             if pd.notna(last.get("camel_kes")):
-                more += {"en": ", camel KES ", "sw": ", ngamia KES ", "so": ", geel KES "}[lang] + _kes(last["camel_kes"])
+                more += {"en": ", camel KES ", "sw": ", ngamia KES ", "so": ", Geela KES "}[lang] + _kes(last["camel_kes"])
             s += t["lv"].format(m=_month(last["month"] + "-01", lang), goat=_kes(last["goat_kes"]), more=more)
             if pd.notna(last.get("maize_kes_kg")) and last["maize_kes_kg"] > 0:
                 s += t["tot"].format(kg=f"{last['goat_kes'] / last['maize_kes_kg']:.0f}")
     return s + t["decide"] + "\n\n" + t["src_lv"]
 
 
-def free_answer(question, result, raw, default_county):
-    """The smart assistant: reads the question with keyword rules and answers from SokoRadar's numbers."""
-    lang = detect_lang(question)
+def has_lang_hint(question):
+    q = " " + re.sub(r"[?!.,]", " ", question.lower()) + " "
+    return any(h in q for h in SO_HINTS + SW_HINTS + EN_HINTS)
+
+
+def ans_livestock_overview(raw, lang):
+    """Every arid county's sell or hold signal and goat price, for livestock questions that name no county."""
+    t = T[lang]
+    pastoral, vci = _vci(raw)
+    lv = _livestock(raw)
+    rows = []
+    for c in ARID:
+        g = vci[vci["county"] == c].sort_values("month")
+        if len(g) < 2:
+            continue
+        _, signal, _ = pastoral.herder_signal(g["vci3"].iloc[-1], g["vci3"].iloc[-2], None, None)
+        goat = ""
+        if not lv.empty:
+            x = lv[(lv["county"] == c) & lv["goat_kes"].notna()].sort_values("month")
+            if not x.empty:
+                goat = f", {LV_GOAT[lang]} KES {_kes(x['goat_kes'].iloc[-1])}"
+        rows.append(f"{c}: {SIGNAL[signal][lang]}{goat}")
+    m = _month(vci["month"].max(), lang)
+    return LV_INTRO[lang].format(m=m) + "; ".join(rows) + "." + t["decide"] + "\n\n" + t["src_lv"]
+
+
+def free_answer(question, result, raw, default_county, lang=None):
+    """The smart assistant: reads the question with keyword rules and answers from SokoRadar's numbers.
+    lang: the language to answer in when the question itself gives no clue (the language of the last question)."""
+    lang = detect_lang(question) if (lang is None or has_lang_hint(question)) else lang
     t = T[lang]
     q = " " + re.sub(r"[?!.,]", " ", question.lower()) + " "
     named = find_counties(question, sorted(set(result["county"]) | set(ARID)))
@@ -539,7 +601,7 @@ def free_answer(question, result, raw, default_county):
 
     for want, words in LANG_ASK.items():                  # "can we chat in Somali?" -> yes, in that language
         if _has(q, words) and not foods and not named:
-            return {"so": "Haa! Af Soomaali waad igu weydiin kartaa. ", "sw": "Ndiyo! Unaweza kuniuliza kwa Kiswahili. "}[want] \
+            return {"so": "Haa! Af Soomaali waad igu weydiin kartaa. Waxaad rabto, macmiil? ", "sw": "Ndiyo! Unaweza kuniuliza kwa Kiswahili. "}[want] \
                 + T[want]["help"]
     if _has(q, ACCURACY_WORDS):
         return greet + t["accuracy"]
@@ -554,6 +616,8 @@ def free_answer(question, result, raw, default_county):
     if _has(q, DROUGHT_WORDS) and not named and not foods:
         return greet + ans_drought_list(raw, lang)
     if (_has(q, LIVESTOCK_WORDS) or _has(q, DROUGHT_WORDS) or _has(q, SELL_WORDS)) and not foods:
+        if not named and county not in ARID:
+            return greet + ans_livestock_overview(raw, lang)
         return greet + ans_livestock(raw, county, lang)
     if _has(q, SEASON_WORDS):
         return greet + ans_price(result, county, foods or FOODS, ptype, h, lang, season_only=True)
@@ -587,6 +651,7 @@ def data_sheet(question, facts, result, raw, county):
         sheet.append(ans_price(result, c, FOODS, "Retail", 1, "en"))
         try:
             sheet.append(ans_drought_list(raw, "en"))
+            sheet.append(ans_livestock_overview(raw, "en"))
         except Exception:
             pass
     return "\n\n".join(sheet)
@@ -603,10 +668,10 @@ def looks_wrong(answer, sheet):
     return "KES" in sheet and "KES" not in answer and not sheet.startswith(tuple(T[l]["help"][:20] for l in T))
 
 
-def ask_ai(key, question, sheet):
+def ask_ai(key, question, sheet, lang="en"):
     body = {"model": MODEL, "temperature": 0.2, "max_completion_tokens": 1200,
             "messages": [{"role": "system", "content": SYSTEM},
-                         {"role": "user", "content": f"FACTS:\n{sheet}\n\nANSWER IN: {LANG_NAME[detect_lang(question)]}\n\nQUESTION: {question}"}]}
+                         {"role": "user", "content": f"FACTS:\n{sheet}\n\nANSWER IN: {LANG_NAME[lang]}\n\nQUESTION: {question}"}]}
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     r = requests.post(API_URL, headers=headers, json={**body, "reasoning_effort": "low", "include_reasoning": False},
                       timeout=30)
@@ -673,15 +738,17 @@ def ask_tab(result, raw, county):
     if counter["day"] != today:
         counter["day"], counter["n"] = today, 0
 
-    facts = free_answer(question, result, raw, county)
+    lang = detect_lang(question) if has_lang_hint(question) else st.session_state.get("ask_lang", "en")
+    st.session_state["ask_lang"] = lang
+    facts = free_answer(question, result, raw, county, lang)
     answer = facts
     asks_language = any(_has(question.lower(), w) for w in LANG_ASK.values())
-    if (key and detect_lang(question) != "so" and not asks_language and st.session_state.ask_count < PER_SESSION
+    if (key and lang != "so" and not asks_language and st.session_state.ask_count < PER_SESSION
             and counter["n"] < PER_DAY):
         with st.spinner("Thinking..."):
             try:
                 sheet = data_sheet(question, facts, result, raw, county)
-                answer = ask_ai(key, question, sheet)
+                answer = ask_ai(key, question, sheet, lang)
                 if looks_wrong(answer, sheet):
                     answer = facts
                 st.session_state.ask_count += 1
