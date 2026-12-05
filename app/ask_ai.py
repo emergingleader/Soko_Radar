@@ -53,14 +53,15 @@ SMS_WORDS = ["sms", "text me", "alert me", "subscribe", "sign up", "ussd", "ujum
              "is diiwaangeli", "any phone", "kabambe", "feature phone"]
 ACCURACY_WORDS = ["accurate", "accuracy", "trust", "reliable", "sahihi", "kuamini", "uhakika", "lagu kalsoonaan", "saxsan"]
 HELP_WORDS = ["help", "what can you", "how do i use", "msaada", "unaweza", "caawin", "maxaad"]
+HEAT_WORDS = [" hot ", "hottest", "heat", "temperature", " warm", "joto", "kulul", "kulayl", "kuleyl", "heerkul"]
 GREET_WORDS = ["hello", "hi", "hey", "habari", "jambo", "mambo", "salaam", "salaan", "asc", "nabad"]
 
 SO_HINTS = ["qiimaha", "waa", "maxay", "imisa", "sidee", "iyo", "xoolaha", "galley", "digir", "masago", "baradho",
             "ri'", "riyo", "geel", "abaar", "daaq", "kor u", "iibi", "suuqa", "bisha", "xagee", "jaban",
-            " ma ", "gobol", "salaan", "bilood"]
+            " ma ", "gobol", "salaan", "bilood", "kulul", "kulayl"]
 SW_HINTS = ["bei", "mwezi", "ujao", "mahindi", "maharagwe", "mtama", "viazi", "mbuzi", "ngombe", "ng'ombe",
             "ngamia", "mifugo", "nini", " je ", "gani", " kwa ", "niuze", "panda", "ukame", "sasa",
-            "wapi", "nunua", "rahisi", "habari", "jambo", "miezi", "kaunti", "sahihi", "ziko", "nina"]
+            "wapi", "nunua", "rahisi", "habari", "jambo", "miezi", "kaunti", "sahihi", "ziko", "nina", "joto"]
 
 MONTH_WORDS = {
     1: ["january", "januari", "jannaayo"], 2: ["february", "februari", "febraayo"], 3: ["march", "machi", "maarso"],
@@ -127,7 +128,14 @@ T = {
                "and how to sign up. Herders in the arid counties can also get a monthly drought SMS in Somali, Swahili or English.",
         "help": "I answer from SokoRadar's numbers. Try: \"Maize price in Kitui next month?\", \"Will beans jump in Nakuru?\", "
                 "\"Where can I buy maize cheaper near Kitui?\", \"Where is sorghum cheapest in Kenya?\", "
-                "\"Should I sell my goats in Wajir?\", \"Which counties are in drought?\", \"How accurate is SokoRadar?\"",
+                "\"Should I sell my goats in Wajir?\", \"Which counties are in drought?\", \"Which county is hottest?\", "
+                "\"How accurate is SokoRadar?\"",
+        "heat_top": "Hottest counties in {m} (average daytime high): {list}. {waves}",
+        "heat_waves": "Heat wave (2°C or more above normal): {list}.",
+        "no_waves": "No county was 2°C or more above its normal.",
+        "heat_county": "{county} in {m}: average daytime high {t}°C, {a} compared with its normal for that month ({label}). Days at 35°C or more: {h}.",
+        "heat_none": "SokoRadar has no temperature data for {county} yet.",
+        "src_heat": "Source: Kenya Meteorological Department stations via NOAA, and ERA5 estimates from Open-Meteo.",
         "greet": "Hello! ",
         "none": "SokoRadar has no numbers for that. Ask about maize, beans, sorghum or potato prices in any county, "
                 "where to buy cheaper, or goats and drought in the arid counties.",
@@ -166,6 +174,12 @@ T = {
         "help": "Ninajibu kutoka kwa takwimu za SokoRadar. Jaribu: \"Bei ya mahindi Kitui mwezi ujao?\", \"Maharagwe yatapanda Nakuru?\", "
                 "\"Ninunue mahindi wapi karibu na Kitui?\", \"Wapi mtama ni rahisi zaidi Kenya?\", \"Niuze mbuzi Wajir?\", "
                 "\"Kaunti gani ziko katika ukame?\"",
+        "heat_top": "Kaunti zenye joto zaidi {m} (wastani wa joto la mchana): {list}. {waves}",
+        "heat_waves": "Wimbi la joto (nyuzi 2 au zaidi juu ya kawaida): {list}.",
+        "no_waves": "Hakuna kaunti iliyokuwa nyuzi 2 au zaidi juu ya kawaida yake.",
+        "heat_county": "{county} {m}: wastani wa joto la mchana {t}°C, {a} ukilinganisha na kawaida ya mwezi huo ({label}). Siku za 35°C au zaidi: {h}.",
+        "heat_none": "SokoRadar bado haina data ya joto kwa {county}.",
+        "src_heat": "Chanzo: vituo vya Idara ya Hali ya Hewa Kenya kupitia NOAA, na makadirio ya ERA5 kutoka Open-Meteo.",
         "greet": "Habari! ",
         "none": "SokoRadar haina takwimu hizo. Uliza kuhusu bei ya mahindi, maharagwe, mtama au viazi katika kaunti yoyote, "
                 "wapi kununua kwa bei nafuu, au mbuzi na ukame katika kaunti kame.",
@@ -203,6 +217,12 @@ T = {
                "liiska USSD iyo sida loo is diiwaangeliyo. Xoolaleyda gobollada qallalan waxay sidoo kale heli karaan fariin abaareed bil kasta.",
         "help": "Waxaan ka jawaabaa xogta SokoRadar. Isku day: \"Qiimaha galleyda Garissa bisha soo socota?\", \"Digirta ma kor u kici doontaa Nakuru?\", "
                 "\"Xagee galley jaban laga iibsadaa Kitui agagaarkeeda?\", \"Ri'yaha Wajir ma iibiyaa?\", \"Gobollada abaartu ku jirto?\"",
+        "heat_top": "Gobollada ugu kulul {m} (celceliska kulaylka maalinta): {list}. {waves}",
+        "heat_waves": "Mowjad kulayl (2°C ama ka badan caadiga): {list}.",
+        "no_waves": "Ma jirin gobol 2°C ama ka badan caadigiisa.",
+        "heat_county": "{county} {m}: celceliska kulaylka maalinta {t}°C, {a} marka loo eego caadiga bishaas ({label}). Maalmaha 35°C ama ka badan: {h}.",
+        "heat_none": "SokoRadar weli xog kulayl uma hayso {county}.",
+        "src_heat": "Xigasho: saldhigyada Waaxda Saadaasha Hawada Kenya ee NOAA, iyo qiyaasaha ERA5 ee Open-Meteo.",
         "greet": "Salaan! ",
         "none": "SokoRadar xogtaas ma hayso. Weydii qiimaha galleyda, digirta, masagada ama baradhada gobol kasta, "
                 "meesha laga iibsado si jaban, ama riyaha iyo abaarta gobollada qallalan.",
@@ -212,6 +232,9 @@ SEASON = {"Normal": {"en": "normal for this time of year", "sw": "ya kawaida kwa
           "Stress": {"en": "above normal for this time of year", "sw": "juu ya kawaida kwa wakati huu wa mwaka", "so": "ka sarreeya caadiga xilligan"},
           "Alert": {"en": "unusually high for this time of year", "sw": "juu isivyo kawaida kwa wakati huu wa mwaka", "so": "si aan caadi ahayn u sarreeya xilligan"},
           "Crisis": {"en": "very high for this time of year", "sw": "juu sana kwa wakati huu wa mwaka", "so": "aad ugu sarreeya xilligan"}}
+HEAT_LABEL = {"en": ["Heat wave", "Hotter than normal", "Normal", "Cooler than normal"],
+              "sw": ["Wimbi la joto", "Joto kuliko kawaida", "Kawaida", "Baridi kuliko kawaida"],
+              "so": ["Mowjad kulayl", "Ka kulul caadiga", "Caadi", "Ka qabow caadiga"]}
 SIGNAL = {"Sell early": {"en": "Sell early", "sw": "Uza mapema", "so": "Iibi goor hore"},
           "Watch closely": {"en": "Watch closely", "sw": "Fuatilia kwa makini", "so": "Si dhow ula soco"},
           "Hold animals": {"en": "Hold animals", "sw": "Shikilia mifugo", "so": "Hay xoolaha"}}
@@ -310,6 +333,48 @@ def _vci(raw):
 def _livestock(raw):
     p = Path(raw) / "ndma_livestock.csv"
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
+
+
+@st.cache_data(show_spinner=False)
+def _heat(raw):
+    """Monthly daytime highs and how far each is from the county's normal for that month (2005 to 2024)."""
+    f = Path(raw) / "county_temperature_stations.csv"
+    if not f.exists():
+        return pd.DataFrame()
+    t = pd.read_csv(f)
+    t["cm"] = t["month"].str[5:7]
+    base = t[t["month"] <= "2024-12"].groupby(["county", "cm"])["tmax_c"].agg(normal="mean", years="count")
+    t = t.join(base, on=["county", "cm"])
+    t = t[t["years"] >= 5]
+    return t.assign(anom=(t["tmax_c"] - t["normal"]).round(1))
+
+
+def _heat_label(a, lang):
+    return HEAT_LABEL[lang][0 if a >= 2 else 1 if a >= 1 else 2 if a > -1 else 3]
+
+
+def ans_heat(raw, named, lang):
+    t = T[lang]
+    h = _heat(raw)
+    if h.empty:
+        return t["none"]
+    if named:
+        c = h[h["county"] == named[0]]
+        if c.empty:
+            return t["heat_none"].format(county=named[0])
+        r = c.sort_values("month").iloc[-1]
+        s = t["heat_county"].format(county=named[0], m=_month(r["month"] + "-01", lang), t=f"{r['tmax_c']:.1f}",
+                                    a=f"{r['anom']:+.1f}°C", label=_heat_label(r["anom"], lang),
+                                    h=int(r["hot_days_35c"]))
+    else:
+        m = h["month"].max()
+        last = h[h["month"] == m].sort_values("tmax_c", ascending=False)
+        top = ", ".join(f"{r.county} {r.tmax_c:.1f}°C" for r in last.head(3).itertuples())
+        waves = last[last["anom"] >= 2].sort_values("anom", ascending=False)
+        w = (t["heat_waves"].format(list=", ".join(f"{r.county} {r.anom:+.1f}°C" for r in waves.itertuples()))
+             if len(waves) else t["no_waves"])
+        s = t["heat_top"].format(m=_month(m + "-01", lang), list=top, waves=w)
+    return s + "\n\n" + t["src_heat"]
 
 
 def _row(result, county, food, ptype, h):
@@ -479,6 +544,8 @@ def free_answer(question, result, raw, default_county):
         if _has(q, KENYA_WORDS) or not named:
             return greet + ans_cheapest_kenya(result, foods or ["Dry Maize"], ptype, lang)
         return greet + ans_where_to_buy(result, county, foods or ["Dry Maize"], ptype, lang)
+    if _has(q, HEAT_WORDS) and not foods:
+        return greet + ans_heat(raw, named, lang)
     if _has(q, DROUGHT_WORDS) and not named and not foods:
         return greet + ans_drought_list(raw, lang)
     if (_has(q, LIVESTOCK_WORDS) or _has(q, DROUGHT_WORDS) or _has(q, SELL_WORDS)) and not foods:

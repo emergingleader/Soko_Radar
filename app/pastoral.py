@@ -190,9 +190,10 @@ def pastoral_tab(raw):
     fig.update_layout(height=560 if len(months) == 1 else 640, margin=dict(l=0, r=0, t=10, b=0 if len(months) == 1 else 90),
                       paper_bgcolor="rgba(0,0,0,0)", geo=dict(bgcolor="rgba(0,0,0,0)"))
     if is_heat:
-        st.caption(f"Real daytime highs from Kenya Meteorological Department stations (shared through NOAA), compared "
+        st.caption(f"Daytime highs from Kenya Meteorological Department stations (shared through NOAA), with ERA5 estimates "
+                   f"from Open-Meteo for recent months and counties without a station, compared "
                    f"with each county's normal for that month (2005 to 2024). Red means hotter than normal; 2°C or more "
-                   f"above normal is marked a heat wave. Grey counties have no station within 150 km. "
+                   f"above normal is marked a heat wave. "
                    f"Latest month with readings: {all_months[-1]:%B %Y}.")
     else:
         st.caption("Satellite pasture index for every county. Dark red means the driest it has been for that month "
