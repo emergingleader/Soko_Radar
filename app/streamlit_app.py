@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import confidence
 
 APP = Path(__file__).resolve().parent
 REPO = APP.parent
@@ -362,8 +363,9 @@ if page == "Price forecast":
             f'<div class="lh"><b>{lo:,.0f}</b><i>and</i><b>{hi:,.0f}</b></div>'
             + (f'<div class="d"><span class="c">● No change</span> from {latest:%B}</div>' if steady else
                f'<div class="d"><span class="c {trend}">{arrow} {abs(change):.0f}%</span> from {latest:%B}</div>')
-            + "</div>")
+            + confidence.badge(r) + "</div>")
     st.markdown(f'<div class="sr-row">{"".join(cards)}</div>', unsafe_allow_html=True)
+    st.caption(confidence.NOTE)
     st.write("")
 
     hist = prices[(prices["series"] == first["series"])].tail(36)

@@ -2,7 +2,8 @@
 
 Free mode (no key): keyword rules find the language, county, food, month and type of question, and the answer is a
 sentence template filled with SokoRadar's numbers. Nothing is made up.
-AI mode (optional): if ANTHROPIC_API_KEY is in Streamlit secrets, Claude writes the answer from the same numbers.
+AI mode (optional, free): if GROQ_API_KEY is in Streamlit secrets, an open AI model on Groq's free plan writes the
+answer from the same numbers, in English or Swahili. Somali answers stay on the templates, which are checked.
 It falls back to free mode at the limits (15 per visit, 300 a day) or if the AI service fails.
 
 Questions it answers:
@@ -21,8 +22,8 @@ import pandas as pd
 import requests
 import streamlit as st
 
-MODEL = "claude-haiku-5-5"
-API_URL = "https://api.anthropic.com/v1/messages"
+MODEL = "openai/gpt-oss-120b"          # free on Groq; change here if Groq retires it
+API_URL = "https://api.groq.com/openai/v1/chat/completions"
 PER_SESSION = 15
 PER_DAY = 300
 ARID = ["Baringo", "Garissa", "Isiolo", "Mandera", "Marsabit", "Samburu", "Tana River", "Turkana", "Wajir"]
@@ -97,6 +98,7 @@ T = {
         "price": "{food} in {county} ({ptype}): KES {now} per kg now ({m0}). SokoRadar expects about KES {f} in {m1}, likely between {lo} and {hi}.",
         "price_nofc": "{food} in {county} ({ptype}): KES {now} per kg now ({m0}).",
         "est": " (estimate)",
+        "conf": " Confidence: {c}.",
         "jump": " Warning: it may jump 15% or more.",
         "no_jump_food": " No jump warning for it.",
         "season": " This price is {msg}.",
@@ -134,6 +136,7 @@ T = {
         "price": "{food} {county} ({ptype}): KES {now} kwa kilo sasa ({m0}). SokoRadar inatarajia karibu KES {f} mwezi {m1}, kati ya {lo} na {hi}.",
         "price_nofc": "{food} {county} ({ptype}): KES {now} kwa kilo sasa ({m0}).",
         "est": " (makadirio)",
+        "conf": " Uhakika: {c}.",
         "jump": " Tahadhari: bei inaweza kupanda kwa asilimia 15 au zaidi.",
         "no_jump_food": " Hakuna tahadhari ya kupanda bei.",
         "season": " Bei hii ni {msg}.",
@@ -171,6 +174,7 @@ T = {
         "price": "{food} {county} ({ptype}): KES {now} kiiloodii hadda ({m0}). SokoRadar waxay filaysaa qiyaastii KES {f} bisha {m1}, inta u dhaxaysa {lo} iyo {hi}.",
         "price_nofc": "{food} {county} ({ptype}): KES {now} kiiloodii hadda ({m0}).",
         "est": " (qiyaas)",
+        "conf": " Kalsoonida: {c}.",
         "jump": " Digniin: qiimuhu wuu kor u kici karaa boqolkiiba 15 ama ka badan.",
         "no_jump_food": " Ma jirto digniin kor u kac ah.",
         "season": " Qiimahan waa {msg}.",
@@ -224,11 +228,12 @@ WHY = {"Sell early": {"en": "Pasture is in drought and getting worse, so selling
 SYSTEM = """You are Ask SokoRadar, a helper for Kenyan farmers, traders and county officers.
 Answer ONLY from the DATA SHEET you are given. Never invent prices, dates or forecasts.
 If the data sheet does not have what the user asks, say so plainly and suggest what SokoRadar can answer.
-Reply in the same language as the question: Swahili, Somali or English.
+Reply in the same language as the question: Swahili or English.
 Keep it short: at most 4 sentences, plain words, no tables, no markdown headings.
 For a yes or no question like whether to sell or buy, give the signal from the data and the main reason,
 and remind the user that the final decision is theirs.
-End with one short source line taken from the data sheet."""
+If the data sheet gives a confidence level for a forecast, mention it.
+End with one short source line taken from the data sheet, starting with "Source:" in English or "Chanzo:" in Swahili."""
 
 
 # ---------------------------------------------------------------- reading the question
@@ -331,6 +336,11 @@ def ans_price(result, county, foods, ptype, h, lang, season_only=False):
             s = t["price"].format(**base, f=_kes(r["forecast_price_kes"]), m1=_month(r["target_month"], lang),
                                   lo=_kes(r["range_low_kes"]), hi=_kes(r["range_high_kes"]))
             s += t["jump"] if bool(r["alert"]) else (t["no_jump_food"] if len(foods) == 1 else "")
+            try:
+                import confidence
+                s += t["conf"].format(c=confidence.WORDS[lang][confidence.level(r)])
+            except ImportError:
+                pass
         phase = r.get("phase") if isinstance(r.get("phase"), str) and r.get("phase") in SEASON else "Normal"
         if season_only or len(foods) == 1:
             s += t["season"].format(msg=SEASON[phase][lang])
@@ -481,10 +491,10 @@ def free_answer(question, result, raw, default_county):
     return greet + ans_price(result, county, foods or FOODS, ptype, h, lang)
 
 
-# ---------------------------------------------------------------- AI mode (only with a key)
+# ---------------------------------------------------------------- AI mode (only with a free Groq key)
 def _api_key():
     try:
-        return st.secrets["ANTHROPIC_API_KEY"]
+        return st.secrets["GROQ_API_KEY"]
     except Exception:
         return None
 
@@ -494,17 +504,34 @@ def _daily_counter():
     return {"day": None, "n": 0}
 
 
-def ask_claude(key, question, sheet):
-    r = requests.post(
-        API_URL,
-        headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        json={"model": MODEL, "max_tokens": 350, "system": SYSTEM,
-              "messages": [{"role": "user", "content": f"{sheet}\n\nQUESTION: {question}"}]},
-        timeout=40,
-    )
+def data_sheet(question, facts, result, raw, county):
+    """The numbers the AI may use: what the smart assistant found, plus the county's prices and the drought list
+    when the rules did not understand the question, so the AI can still answer from real data."""
+    sheet = [facts]
+    if facts.startswith((T["en"]["help"][:20], T["en"]["none"][:20])) or "SokoRadar has no numbers" in facts:
+        named = find_counties(question, sorted(set(result["county"]) | set(ARID)))
+        c = named[0] if named else county
+        sheet.append(ans_price(result, c, FOODS, "Retail", 1, "en"))
+        try:
+            sheet.append(ans_drought_list(raw, "en"))
+        except Exception:
+            pass
+    return "\n\n".join(sheet)
+
+
+def ask_ai(key, question, sheet):
+    body = {"model": MODEL, "temperature": 0.2, "max_completion_tokens": 1200,
+            "messages": [{"role": "system", "content": SYSTEM},
+                         {"role": "user", "content": f"DATA SHEET:\n{sheet}\n\nQUESTION: {question}"}]}
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    r = requests.post(API_URL, headers=headers, json={**body, "reasoning_effort": "low", "include_reasoning": False},
+                      timeout=30)
+    if r.status_code == 400:                      # older settings not accepted: try the plain request
+        r = requests.post(API_URL, headers=headers, json=body, timeout=30)
     if r.status_code != 200:
         raise RuntimeError(f"AI service error {r.status_code}")
-    return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip()
+    text = (r.json()["choices"][0]["message"].get("content") or "").strip()
+    return re.sub(r"\*\*|^#+ ", "", text, flags=re.M)      # plain text in the bubble
 
 
 # ---------------------------------------------------------------- the page (plain bubbles, no avatars)
@@ -564,10 +591,11 @@ def ask_tab(result, raw, county):
 
     facts = free_answer(question, result, raw, county)
     answer = facts
-    if key and st.session_state.ask_count < PER_SESSION and counter["n"] < PER_DAY:
+    if (key and detect_lang(question) != "so" and st.session_state.ask_count < PER_SESSION
+            and counter["n"] < PER_DAY):
         with st.spinner("Thinking..."):
             try:
-                answer = ask_claude(key, question, "DATA SHEET:\n" + facts) or facts
+                answer = ask_ai(key, question, data_sheet(question, facts, result, raw, county)) or facts
                 st.session_state.ask_count += 1
                 counter["n"] += 1
             except Exception:

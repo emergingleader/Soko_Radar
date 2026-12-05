@@ -7,6 +7,21 @@ SokoRadar forecasts food prices in Kenyan counties 1 to 3 months ahead, warns wh
 
 **Live app:** https://sokoradar-priceforecasting.streamlit.app/
 
+## Live numbers
+
+<!-- stats:start -->
+_Updated automatically on 05 December 2026._
+
+| | |
+|---|---|
+| Food prices recorded up to | October 2026 (16 counties with market prices that month) |
+| Forecasts | 47 counties, 1 to 3 months ahead, with a likely range and a confidence label |
+| Inflation (KNBS) | 7.6% in November 2026 |
+| Shilling | KES 129.37 per US$ in November 2026 |
+| Pasture data up to | October 2026 |
+| Arid counties in drought (pasture index below 35) | Turkana (25), Samburu (26), Baringo (34) |
+<!-- stats:end -->
+
 ## The problem
 
 Food price spikes hit poor households, farmers and pastoralists hardest. Today's tools, such as WFP's ALPS and the Ministry of Agriculture's KAMIS, report prices after they have risen. Responses such as adjusting cash transfers or releasing reserves therefore come late.

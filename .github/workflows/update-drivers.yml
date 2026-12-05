@@ -33,12 +33,15 @@ jobs:
         id: build
         run: python app/drivers/update_drivers.py
 
+      - name: Refresh the live numbers in the README
+        run: python app/drivers/update_readme_stats.py
+
       - name: Commit if anything changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/raw_data/national_drivers_2006_2024.csv app/raw_data/county_climate_chirps_ndvi.csv app/drivers/sources/cbk_inflation.csv
-          if git diff --cached --quiet; then
+          git add app/raw_data/national_drivers_2006_2024.csv app/raw_data/county_climate_chirps_ndvi.csv app/drivers/sources/cbk_inflation.csv README.md
+          if git diff --cached --quiet -- app/; then
             echo "Nothing new."
           else
             git commit -m "Update drivers: ${{ steps.build.outputs.summary }}"
