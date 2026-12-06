@@ -149,7 +149,7 @@ NOTES = [
      "so": "Qiimaha waxaa laga keenaa KAMIS ee Wasaaradda Beeraha iyo WFP, abaarta iyo xoolaha warbixinnada NDMA iyo "
            "dayax-gacmeedka, sicir bararka KNBS, shilinka CBK. Qiimaha cuntada bil kasta ayaa la cusboonaysiiyaa; "
            "roobka iyo daaqa toddobaad kasta.",
-     "more": "Inflation is added by hand each month after KNBS publishes. NDMA bulletins are checked by hand."},
+     "more": "Inflation is added by hand each month after KNBS publishes. NDMA goat, cattle and rural maize prices for 23 counties come in weekly from the FEWS NET Data Warehouse."},
     {"id": "limits",
      "words": ["cannot predict", "can't predict", "limits", "limitation", "wrong", "fail", "haiwezi", "ma saadaalin karto"],
      "en": "SokoRadar cannot see sudden events such as floods cutting roads, conflict, or policy changes like duty free "

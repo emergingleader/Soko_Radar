@@ -345,8 +345,9 @@ def livestock_section(raw, c):
             "maize_kes_kg": "Maize (KES/kg)", "tot_kg_maize_per_goat": "Terms of trade (kg)", "tot_reported": "ToT as reported by NDMA",
             "milk_litres_hh_day": "Milk (L/day)", "ndma_vci3m": "NDMA VCI"})
         st.dataframe(show.set_index("Month"), use_container_width=True)
-        st.caption("Source: NDMA county drought early warning bulletins, 2025 and 2026. Empty cells were not stated in the "
-                   "bulletin text. Terms of trade = goat price / maize price per kg (NDMA's definition), worked out "
+        st.caption("Source: NDMA county drought early warning bulletins, 2025 and 2026, checked by hand; other counties and "
+                   "months are NDMA's market prices from the FEWS NET Data Warehouse, added every week. Empty cells "
+                   "were not reported. Terms of trade = goat price / maize price per kg (NDMA's definition), worked out "
                    "the same way for every county; NDMA's published figure is shown alongside. They match within "
                    "about 1% except Wajir from July 2025 to May 2026, where the bulletin's figure is 11 to 39% "
                    "higher than its own prices give. Our satellite VCI and NDMA's agree closely (correlation 0.86).")
@@ -356,6 +357,7 @@ def backtest(lv, c):
     """For each county: the first month the satellite VCI gave 'Sell early', the goat price then,
     and the lowest goat price in the 6 months after. Shows whether selling early paid."""
     rows = []
+    lv = lv[lv["month"] >= "2025-05-01"]          # this test is about the 2025-26 drought only
     for county in sorted(lv["county"].unique()):
         v = c[(c["county"] == county) & (c["month"] >= lv["month"].min())].set_index("month")["vci3"]
         g = lv[lv["county"] == county].set_index("month")["goat_kes"].dropna()

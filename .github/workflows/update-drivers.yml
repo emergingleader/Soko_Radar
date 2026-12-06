@@ -1,4 +1,5 @@
-# Weekly update of SokoRadar's drivers: inflation (CBK), El Nino index (NOAA) and pasture (WFP NDVI on HDX).
+# Weekly update of SokoRadar's drivers: inflation (CBK), El Nino index (NOAA), pasture (WFP NDVI on HDX)
+# and NDMA livestock and maize prices (FEWS NET Data Warehouse).
 # Pushes only when something new came in and passed the checks; Streamlit then redeploys the app.
 # To run it by hand: Actions tab, then Update drivers, then Run workflow.
 name: Update drivers
@@ -37,6 +38,10 @@ jobs:
         continue-on-error: true
         run: python app/drivers/update_temperature.py
 
+      - name: Livestock and rural maize prices (NDMA, via FEWS NET)
+        continue-on-error: true
+        run: python app/drivers/update_fews.py
+
       - name: Refresh the live numbers in the README
         run: python app/drivers/update_readme_stats.py
 
@@ -44,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/raw_data/national_drivers_2006_2024.csv app/raw_data/county_climate_chirps_ndvi.csv app/drivers/sources/cbk_inflation.csv app/raw_data/county_temperature_stations.csv README.md
+          git add app/raw_data/national_drivers_2006_2024.csv app/raw_data/county_climate_chirps_ndvi.csv app/drivers/sources/cbk_inflation.csv app/raw_data/county_temperature_stations.csv app/raw_data/ndma_livestock.csv README.md
           if git diff --cached --quiet -- app/; then
             echo "Nothing new."
           else
