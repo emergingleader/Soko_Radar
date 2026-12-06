@@ -332,6 +332,8 @@ def livestock_section(raw, c):
     fig.update_layout(height=340, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
                       plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#e6dfc8"),
                       legend=dict(orientation="h", y=1.12), xaxis=dict(gridcolor="#2f4a3a"))
+    if len(d) and d["month"].max() - d["month"].min() > pd.Timedelta(days=3 * 365):   # open on the last 3 years
+        fig.update_xaxes(range=[d["month"].max() - pd.DateOffset(years=3), d["month"].max() + pd.DateOffset(days=15)])
     fig.update_yaxes(title_text="Goat price (KES)", gridcolor="#2f4a3a", secondary_y=False)
     fig.update_yaxes(title_text="VCI", range=[0, 100], tickvals=[0, 20, 40, 60, 80, 100], showgrid=False, secondary_y=True)
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
@@ -340,11 +342,13 @@ def livestock_section(raw, c):
     backtest_history(Path(raw) / "ndma_tot_history.csv", c)
 
     with st.expander("All livestock figures for this county"):
-        show = d.assign(month=d["month"].dt.strftime("%b %Y")).drop(columns=["county", "source"]).rename(columns={
+        show = d.sort_values("month", ascending=False).assign(month=lambda x: x["month"].dt.strftime("%b %Y")).drop(columns=["county", "source"]).rename(columns={
             "month": "Month", "cattle_kes": "Cattle (KES)", "goat_kes": "Goat (KES)", "camel_kes": "Camel (KES)",
             "maize_kes_kg": "Maize (KES/kg)", "tot_kg_maize_per_goat": "Terms of trade (kg)", "tot_reported": "ToT as reported by NDMA",
             "milk_litres_hh_day": "Milk (L/day)", "ndma_vci3m": "NDMA VCI"})
-        st.dataframe(show.set_index("Month"), use_container_width=True)
+        show = show.set_index("Month")
+        show = show.apply(lambda col: col.map(lambda v: "" if pd.isna(v) else f"{v:,.1f}".removesuffix(".0")))
+        st.dataframe(show, use_container_width=True)
         st.caption("Source: NDMA county drought early warning bulletins, 2025 and 2026, checked by hand; other counties and "
                    "months are NDMA's market prices from the FEWS NET Data Warehouse, added every week. Empty cells "
                    "were not reported. Terms of trade = goat price / maize price per kg (NDMA's definition), worked out "
